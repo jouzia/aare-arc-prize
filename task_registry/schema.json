@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AARE Task Registry Record",
+  "type": "object",
+  "required": ["task_id", "source", "split", "status"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "source": {"type": "string", "description": "Dataset/source identifier; do not store puzzle solution content here."},
+    "split": {"enum": ["training_demonstrations", "validation", "held_out"]},
+    "status": {"enum": ["unreviewed", "hypothesis", "demonstration_audited", "robustness_audited", "validation_evaluated", "held_out_evaluated"]},
+    "strategy": {"type": ["string", "null"]},
+    "notes": {"type": "string"}
+  },
+  "additionalProperties": false
+}
