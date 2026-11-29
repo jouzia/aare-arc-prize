@@ -1,0 +1,1 @@
+"""AARE candidate strategies."""
