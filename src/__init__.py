@@ -1,0 +1,1 @@
+"""AARE core package."""
