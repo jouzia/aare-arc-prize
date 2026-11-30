@@ -7,7 +7,8 @@ class Strategy(Protocol):
     def solve(self, input_grid: Grid) -> Grid: ...
 
 def run_strategy(strategy: Strategy, input_grid: Grid) -> Grid:
-    output=validate_grid(strategy.solve(input_grid))
-    if len(output)!=len(input_grid) or len(output[0])!=len(input_grid[0]):
+    validated_input=validate_grid(input_grid)
+    output=validate_grid(strategy.solve(validated_input))
+    if len(output)!=len(validated_input) or len(output[0])!=len(validated_input[0]):
         raise ValueError("Strategy must preserve grid dimensions.")
     return output
