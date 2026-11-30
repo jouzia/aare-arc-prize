@@ -1,13 +1,16 @@
-"""Run nested AARE evaluation on a local ARC training-task directory."""
+"""Run nested AARE evaluation on ARC training demonstrations."""
 import argparse
 import json
+
 from .dataset_evaluation import evaluate_training_directory, write_report
 
 
 def main():
     parser = argparse.ArgumentParser(
         description="Evaluate bounded AARE discovery using ARC training demonstrations only.")
-    parser.add_argument("task_directory", help="Directory containing training task JSON files")
+    parser.add_argument(
+        "dataset_source",
+        help="Directory of task JSONs, official ARC task-dictionary JSON, or one task JSON")
     parser.add_argument("--limit-tasks", type=int, default=None)
     parser.add_argument("--beam-width", type=int, default=1)
     parser.add_argument("--background", type=int, default=0)
@@ -15,7 +18,7 @@ def main():
     parser.add_argument("--output", default="aare-dataset-evaluation.json")
     args = parser.parse_args()
     report = evaluate_training_directory(
-        args.task_directory, limit_tasks=args.limit_tasks,
+        args.dataset_source, limit_tasks=args.limit_tasks,
         beam_width=args.beam_width, background=args.background,
         connectivity=args.connectivity)
     write_report(report, args.output)
