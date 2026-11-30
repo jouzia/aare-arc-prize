@@ -44,6 +44,28 @@ class NestedGeneralizationTests(unittest.TestCase):
             self.assertEqual(fold["held_out_accuracy"], 0.0)
             self.assertTrue(fold["held_out_dimension_mismatch"])
 
+    def test_abstains_when_no_candidate_exactly_fits_training_fold(self):
+        candidate = {
+            "sequence": [{"condition": "multiple_colours", "selector": "bottommost", "action": "erase"}],
+            "exact_demonstrations": 0,
+            "all_exact": False,
+            "mean_accuracy": 0.75,
+        }
+        with patch("src.nested_generalization.search_sequences", return_value=[candidate]), \
+             patch("src.nested_generalization.apply_sequence",
+                   side_effect=AssertionError("rejected candidate must not be applied")):
+            report = discover_and_validate(self.demos, beam_width=1)
+        self.assertEqual(report["candidate_accepted_fold_count"], 0)
+        self.assertEqual(report["candidate_abstained_fold_count"], 2)
+        self.assertEqual(report["candidate_acceptance_rate"], 0.0)
+        for fold in report["folds"]:
+            self.assertFalse(fold["candidate_accepted"])
+            self.assertIsNone(fold["selected_sequence"])
+            self.assertIsNone(fold["prediction"])
+            self.assertEqual(fold["candidate_rejection_reason"],
+                             "no_returned_candidate_exactly_fits_all_training_demonstrations")
+            self.assertEqual(fold["held_out_accuracy"], 0.0)
+
     def test_metrics_separate(self):
         report = discover_and_validate(self.demos, beam_width=1)
         for fold in report["folds"]:
@@ -56,3 +78,7 @@ class NestedGeneralizationTests(unittest.TestCase):
         self.assertEqual(report["evidence_status"], "hypothesis_validation")
         self.assertEqual(report["split"], "demonstration_folds")
         self.assertEqual(report["search_scope"], "bounded_two_step_rule_family")
+
+
+if __name__ == "__main__":
+    unittest.main()
