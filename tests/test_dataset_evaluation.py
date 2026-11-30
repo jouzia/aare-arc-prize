@@ -45,6 +45,9 @@ class DatasetEvaluationTests(unittest.TestCase):
             report = evaluate_training_directory(root, beam_width=1)
             self.assertEqual(report["tasks_evaluated"], 1)
             self.assertEqual(report["fold_count"], 2)
+            self.assertIn("candidate_accepted_fold_count", report)
+            self.assertIn("candidate_abstained_fold_count", report)
+            self.assertIn("candidate_acceptance_rate", report)
 
     def test_official_arc_dictionary_file(self):
         with tempfile.TemporaryDirectory() as root:
