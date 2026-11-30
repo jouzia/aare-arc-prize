@@ -6,7 +6,7 @@ beam is composed, limiting search growth. This remains hypothesis search.
 from .conditional_object_rules import CONDITIONS, apply_conditional_action
 from .object_rules import SELECTORS
 from .object_action_rules import ACTIONS
-from .evaluator import evaluate
+from .evaluator import evaluate, validate_grid
 
 def _candidate(condition, selector, action):
     return {"condition": condition, "selector": selector, "action": action}
@@ -21,9 +21,23 @@ def audit_sequence(sequence, demonstrations, background=0, connectivity=4):
     if not sequence or not demonstrations: raise ValueError("Sequence and demonstrations must be nonempty")
     results=[]
     for i,pair in enumerate(demonstrations):
-        prediction=apply_sequence(pair["input"],sequence,background,connectivity)
-        m=evaluate(prediction,pair["output"])
-        results.append({"demonstration":i,"exact":m.exact,"accuracy":m.accuracy,"mismatch_count":m.mismatch_count,"prediction":prediction})
+        prediction=validate_grid(apply_sequence(pair["input"],sequence,background,connectivity))
+        target=validate_grid(pair["output"])
+        dimension_mismatch=(len(prediction)!=len(target) or len(prediction[0])!=len(target[0]))
+        if dimension_mismatch:
+            # A valid but differently sized grid is a failed hypothesis, not a
+            # fatal dataset error. Score it as zero while preserving the output.
+            exact=False
+            accuracy=0.0
+            mismatch_count=len(target)*len(target[0])
+        else:
+            m=evaluate(prediction,target)
+            exact=m.exact
+            accuracy=m.accuracy
+            mismatch_count=m.mismatch_count
+        results.append({"demonstration":i,"exact":exact,"accuracy":accuracy,
+                        "mismatch_count":mismatch_count,"dimension_mismatch":dimension_mismatch,
+                        "prediction":prediction})
     return {"sequence":[dict(s) for s in sequence],"exact_demonstrations":sum(r["exact"] for r in results),
             "all_exact":all(r["exact"] for r in results),"mean_accuracy":sum(r["accuracy"] for r in results)/len(results),
             "results":results,"evidence_status":"hypothesis","split":"training_demonstrations"}
