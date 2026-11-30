@@ -1,0 +1,24 @@
+import unittest
+from src.sequence_rules import apply_sequence, audit_sequence, search_sequences
+
+class SequenceRulesTests(unittest.TestCase):
+    def test_empty_sequence_rejected(self):
+        with self.assertRaises(ValueError): audit_sequence([], [{"input":[[1]],"output":[[1]]}])
+    def test_sequential_effect(self):
+        seq=[{"condition":"single_object","selector":"largest","action":"recolour_2"},
+             {"condition":"single_colour","selector":"largest","action":"recolour_3"}]
+        self.assertEqual(apply_sequence([[1]],seq),[[3]])
+    def test_sequence_audit(self):
+        seq=[{"condition":"single_object","selector":"largest","action":"retain"}]
+        audit=audit_sequence(seq,[{"input":[[1]],"output":[[1]]}])
+        self.assertTrue(audit["all_exact"])
+    def test_invalid_beam(self):
+        with self.assertRaises(ValueError): search_sequences([{"input":[[1]],"output":[[1]]}],beam_width=0)
+    def test_search_bounded(self):
+        result=search_sequences([{"input":[[1]],"output":[[1]]}],beam_width=1)
+        self.assertEqual(len(result),1)
+    def test_evidence_label(self):
+        seq=[{"condition":"single_object","selector":"largest","action":"retain"}]
+        self.assertEqual(audit_sequence(seq,[{"input":[[1]],"output":[[1]]}])["split"],"training_demonstrations")
+    def test_two_step_limit(self):
+        with self.assertRaises(ValueError): search_sequences([{"input":[[1]],"output":[[1]]}],max_steps=3)
