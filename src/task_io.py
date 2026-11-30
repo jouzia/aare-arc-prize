@@ -4,7 +4,8 @@ from pathlib import Path
 from typing import Any
 
 def load_task_json(path: str | Path) -> dict[str, Any]:
-    with open(path, "r", encoding="utf-8") as f:
+    # utf-8-sig accepts normal UTF-8 and PowerShell's UTF-8 BOM output.
+    with open(path, "r", encoding="utf-8-sig") as f:
         obj=json.load(f)
     if not isinstance(obj,dict) or "train" not in obj or "test" not in obj:
         raise ValueError("Expected ARC task JSON with train and test arrays.")
