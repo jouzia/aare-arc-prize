@@ -4,7 +4,7 @@ Discovery is rerun using only each fold's training demonstrations. The selected
 rule is then evaluated on that fold's withheld demonstration.
 """
 from .sequence_rules import search_sequences, apply_sequence
-from .evaluator import evaluate
+from .evaluator import evaluate, validate_grid
 
 
 def discover_and_validate(demonstrations, beam_width=1, background=0, connectivity=4):
@@ -26,8 +26,20 @@ def discover_and_validate(demonstrations, beam_width=1, background=0, connectivi
             raise RuntimeError("Discovery returned no candidate sequences")
         chosen = candidates[0]["sequence"]
         training_audit = candidates[0]
-        prediction = apply_sequence(held_out["input"], chosen, background, connectivity)
-        metrics = evaluate(prediction, held_out["output"])
+        prediction = validate_grid(apply_sequence(held_out["input"], chosen, background, connectivity))
+        target = validate_grid(held_out["output"])
+        dimension_mismatch = (len(prediction) != len(target) or len(prediction[0]) != len(target[0]))
+        if dimension_mismatch:
+            # Different output dimensions invalidate the prediction, but must
+            # not abort the remaining folds or the dataset-level evaluation.
+            held_out_exact = False
+            held_out_accuracy = 0.0
+            held_out_mismatch_count = len(target) * len(target[0])
+        else:
+            metrics = evaluate(prediction, target)
+            held_out_exact = metrics.exact
+            held_out_accuracy = metrics.accuracy
+            held_out_mismatch_count = metrics.mismatch_count
         folds.append({
             "held_out_demonstration": held_out_index,
             "training_demonstration_count": len(training),
@@ -35,9 +47,10 @@ def discover_and_validate(demonstrations, beam_width=1, background=0, connectivi
             "training_exact_demonstrations": training_audit["exact_demonstrations"],
             "training_all_exact": training_audit["all_exact"],
             "training_mean_accuracy": training_audit["mean_accuracy"],
-            "held_out_exact": metrics.exact,
-            "held_out_accuracy": metrics.accuracy,
-            "held_out_mismatch_count": metrics.mismatch_count,
+            "held_out_exact": held_out_exact,
+            "held_out_accuracy": held_out_accuracy,
+            "held_out_mismatch_count": held_out_mismatch_count,
+            "held_out_dimension_mismatch": dimension_mismatch,
             "prediction": prediction,
         })
     return {
