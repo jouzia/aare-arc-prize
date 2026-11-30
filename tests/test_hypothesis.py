@@ -39,11 +39,11 @@ class HypothesisTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             search_hypotheses([], 1)
 
-    def test_dimension_mismatch_is_scored(self):
+    def test_rectangular_rotation_matches_dimensions(self):
         source = [[1, 2, 3]]
-        target = [[1, 2], [3, 4]]
+        target = [[1], [2], [3]]
         audit = audit_hypothesis(Hypothesis(("rotate_clockwise",)), [{"input": source, "output": target}])
-        self.assertEqual(audit["results"][0]["mismatch_count"], 0)
+        self.assertTrue(audit["all_exact"])
 
 
 if __name__ == "__main__":
