@@ -15,5 +15,13 @@ class EvaluatorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluate([[1,2],[3]], [[1,2],[3,4]])
 
+    def test_invalid_colour(self):
+        with self.assertRaises(ValueError):
+            evaluate([[10]], [[1]])
+
+    def test_boolean_colour(self):
+        with self.assertRaises(ValueError):
+            evaluate([[True]], [[1]])
+
 if __name__=="__main__":
     unittest.main()
