@@ -23,5 +23,9 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             run_case(BadShapeStrategy(),[[1,2],[3,4]])
 
+    def test_invalid_input_colour(self):
+        with self.assertRaises(ValueError):
+            run_case(IdentityStrategy(),[[10]])
+
 if __name__=="__main__":
     unittest.main()
