@@ -25,7 +25,7 @@ class RelationTests(unittest.TestCase):
     def test_alignment_and_bbox_overlap(self):
         objects = extract_objects([[1, 0, 2], [1, 0, 2]])
         rel = pair_relations(objects)[0]
-        self.assertTrue(rel["column_aligned"])
+        self.assertTrue(rel["row_aligned"])
         self.assertFalse(rel["bbox_overlap"])
 
     def test_grid_summary(self):
