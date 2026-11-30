@@ -17,8 +17,8 @@ def validate_grid(grid: Any) -> Grid:
     width=len(grid[0])
     if any(len(r)!=width for r in grid):
         raise ValueError("Grid rows must have equal lengths.")
-    if any(not isinstance(v,int) or isinstance(v,bool) for r in grid for v in r):
-        raise ValueError("Grid cells must be integer colour values.")
+    if any(not isinstance(v,int) or isinstance(v,bool) or not 0<=v<=9 for r in grid for v in r):
+        raise ValueError("Grid cells must be integer ARC colours from 0 through 9.")
     return grid
 
 def evaluate(prediction: Grid, target: Grid) -> Evaluation:
