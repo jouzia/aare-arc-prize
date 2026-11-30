@@ -1,48 +1,92 @@
 """Reproducible dataset-level evaluation using ARC training demonstrations only."""
 import json
 from pathlib import Path
-from .task_io import load_task_json, task_pairs
+
+from .task_io import validate_pair
 from .nested_generalization import discover_and_validate
+
+
+def _load_training_tasks(source):
+    """Yield (task_id, train_pairs) from task files or an ARC task dictionary.
+
+    Supports a directory of task JSONs, an official {task_id: task} ARC JSON
+    file, or a single task JSON. Only the train member is accessed.
+    """
+    path = Path(source)
+    if path.is_dir():
+        files = sorted(path.glob("*.json"))
+        if not files:
+            raise ValueError("No task JSON files found")
+        for task_file in files:
+            with task_file.open("r", encoding="utf-8-sig") as handle:
+                task = json.load(handle)
+            if not isinstance(task, dict) or not isinstance(task.get("train"), list):
+                raise ValueError(f"{task_file.name}: expected a task object with a train array")
+            yield task_file.stem, task["train"]
+        return
+
+    if not path.is_file():
+        raise ValueError("Dataset source does not exist or is not a file/directory")
+    with path.open("r", encoding="utf-8-sig") as handle:
+        payload = json.load(handle)
+    if not isinstance(payload, dict) or not payload:
+        raise ValueError("Dataset JSON must be a nonempty object")
+
+    if "train" in payload:
+        if not isinstance(payload["train"], list):
+            raise ValueError("Task train field must be an array")
+        yield path.stem, payload["train"]
+        return
+
+    for task_id in sorted(payload):
+        task = payload[task_id]
+        if not isinstance(task, dict) or not isinstance(task.get("train"), list):
+            raise ValueError(f"{task_id}: expected a task object with a train array")
+        yield str(task_id), task["train"]
 
 
 def evaluate_training_directory(task_directory, limit_tasks=None, beam_width=1,
                                 background=0, connectivity=4):
-    """Evaluate sorted task JSON files using only each task's train pairs.
+    """Evaluate training demonstrations from a directory or ARC JSON file.
 
-    The task's test inputs and any accompanying test outputs are intentionally
-    not read by this evaluator. A directory should contain training task JSONs.
+    Only train pairs are validated and passed to nested discovery. Test inputs
+    and outputs are not accessed by the evaluator.
     """
     root = Path(task_directory)
-    if not root.is_dir():
-        raise ValueError("Task directory does not exist or is not a directory")
+    if not root.exists() or not (root.is_dir() or root.is_file()):
+        raise ValueError("Dataset source does not exist or is not a file/directory")
     if limit_tasks is not None and (isinstance(limit_tasks, bool) or
                                     not isinstance(limit_tasks, int) or limit_tasks < 1):
         raise ValueError("limit_tasks must be a positive integer or None")
-    paths = sorted(root.glob("*.json"))
-    if limit_tasks is not None:
-        paths = paths[:limit_tasks]
-    if not paths:
-        raise ValueError("No task JSON files found")
+
     task_reports = []
     skipped = []
-    for path in paths:
-        task = load_task_json(path)
-        train, _ = task_pairs(task)
+    files_considered = 0
+    for task_id, train in _load_training_tasks(root):
+        if limit_tasks is not None and files_considered >= limit_tasks:
+            break
+        files_considered += 1
+        for pair in train:
+            validate_pair(pair, require_output=True)
         if len(train) < 2:
-            skipped.append({"task_id": path.stem, "reason": "fewer_than_two_training_demonstrations"})
+            skipped.append({"task_id": task_id,
+                            "reason": "fewer_than_two_training_demonstrations"})
             continue
         report = discover_and_validate(train, beam_width=beam_width,
                                        background=background, connectivity=connectivity)
         task_reports.append({
-            "task_id": path.stem,
+            "task_id": task_id,
             "training_demonstration_count": len(train),
             "validation": report,
         })
+
+    if files_considered == 0:
+        raise ValueError("No task records found")
     fold_results = [fold for task in task_reports
                     for fold in task["validation"]["folds"]]
     return {
-        "dataset_directory": str(root),
-        "files_considered": len(paths),
+        "dataset_source": str(root),
+        "files_considered": files_considered,
         "tasks_evaluated": len(task_reports),
         "tasks_skipped": skipped,
         "fold_count": len(fold_results),
@@ -56,6 +100,7 @@ def evaluate_training_directory(task_directory, limit_tasks=None, beam_width=1,
         "validation_protocol": "nested_discovery_leave_one_out",
         "data_scope": "training_demonstrations_only",
         "test_targets_accessed": False,
+        "test_inputs_accessed": False,
         "search_scope": "bounded_two_step_rule_family",
     }
 
