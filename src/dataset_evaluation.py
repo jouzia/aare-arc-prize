@@ -95,6 +95,10 @@ def evaluate_training_directory(task_directory, limit_tasks=None, beam_width=1,
                                 len(fold_results)) if fold_results else None,
         "held_out_mean_accuracy": (sum(f["held_out_accuracy"] for f in fold_results) /
                                    len(fold_results)) if fold_results else None,
+        "candidate_accepted_fold_count": sum(f["candidate_accepted"] for f in fold_results),
+        "candidate_abstained_fold_count": sum(not f["candidate_accepted"] for f in fold_results),
+        "candidate_acceptance_rate": (sum(f["candidate_accepted"] for f in fold_results) /
+                                      len(fold_results)) if fold_results else None,
         "task_results": task_reports,
         "evidence_status": "hypothesis_validation",
         "validation_protocol": "nested_discovery_leave_one_out",
