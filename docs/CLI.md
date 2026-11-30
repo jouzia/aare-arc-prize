@@ -7,3 +7,6 @@ python -m src.experiment_cli path/to/task.json strategies.identity --experiment-
 ```
 
 The baseline identity strategy is for pipeline smoke-testing only, not a puzzle solver. CLI outputs metrics for training demonstrations and records test-input count without reading hidden test targets.
+
+
+**Evidence integrity:** CLI execution does not automatically promote evidence status. Reports remain `hypothesis` until an explicit research audit justifies promotion. Passing training demonstrations is not, by itself, independent generalization evidence.
