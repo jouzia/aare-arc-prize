@@ -6,7 +6,7 @@ from .runner import run_case
 from .experiment import ExperimentRecord
 
 def main():
-    parser=argparse.ArgumentParser(description="Run an AARE strategy against a task's demonstrations.")
+    parser=argparse.ArgumentParser(description="Run a AARE strategy against a task's demonstrations.")
     parser.add_argument("task_json")
     parser.add_argument("strategy_module",help="Import path containing STRATEGY, e.g. strategies.identity")
     parser.add_argument("--experiment-id",default="manual-run")
@@ -19,7 +19,8 @@ def main():
     for i,pair in enumerate(train):
         results.append({"pair_index":i,**run_case(strategy,pair["input"],pair["output"])})
     record=ExperimentRecord(args.experiment_id,[Path(args.task_json).stem],strategy.name,
-      "Evaluate strategy against supplied demonstrations.",evidence_status="demonstration_audited",
+      "CLI execution on supplied training demonstrations; this run alone does not establish rule audit status.",evidence_status="hypothesis",
+      notes="Evidence status is not promoted automatically by CLI execution.",
       results={"training_results":results,"test_input_count":len(test)})
     payload=record.to_dict()
     Path(args.output).write_text(json.dumps(payload,indent=2),encoding="utf-8")
