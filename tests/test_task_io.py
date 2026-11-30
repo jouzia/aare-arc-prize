@@ -18,7 +18,7 @@ class TaskIOTests(unittest.TestCase):
     def test_utf8_bom(self):
         data={"train":[{"input":[[0]],"output":[[1]]}],"test":[{"input":[[2]]}]}
         with tempfile.NamedTemporaryFile(mode="wb",suffix=".json",delete=False) as f:
-            f.write(b"\\xef\\xbb\\xbf" + json.dumps(data).encode("utf-8")); path=f.name
+            f.write(bytes.fromhex("efbbbf") + json.dumps(data).encode("utf-8")); path=f.name
         try:
             task=load_task_json(path)
             train,test=task_pairs(task)
