@@ -52,5 +52,8 @@ labels. This is an internal training-demonstration diagnostic. It is not
 competition validation performance and must not be described as test-set
 accuracy.
 
-The evaluator fails fast on malformed training demonstrations. Test record
-contents are not accessed by this evaluator.
+The evaluator fails fast on malformed training demonstrations. A valid
+candidate prediction with dimensions different from the target is recorded as
+a failed hypothesis (zero cell accuracy for that demonstration) and does not
+abort the remaining candidate or dataset evaluation. Test record contents are
+not accessed by this evaluator.
