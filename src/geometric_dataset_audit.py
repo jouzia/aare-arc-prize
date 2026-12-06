@@ -42,32 +42,61 @@ def audit_geometric_training_dataset(dataset_source):
             candidates = search_hypotheses(discovery, max_depth=2)
             exact_candidates = [candidate for candidate in candidates if candidate["all_exact"]]
 
+            target = validate_grid(held_out["output"])
+
+            def score_on_held_out(candidate):
+                candidate_prediction = validate_grid(
+                    Hypothesis(tuple(candidate["operations"])).apply(held_out["input"])
+                )
+                candidate_dimension_mismatch = (
+                    len(candidate_prediction) != len(target)
+                    or len(candidate_prediction[0]) != len(target[0])
+                )
+                if candidate_dimension_mismatch:
+                    return {
+                        "held_out_exact": False,
+                        "held_out_accuracy": 0.0,
+                        "held_out_mismatch_count": len(target) * len(target[0]),
+                        "held_out_dimension_mismatch": True,
+                    }
+                metrics = evaluate(candidate_prediction, target)
+                return {
+                    "held_out_exact": metrics.exact,
+                    "held_out_accuracy": metrics.accuracy,
+                    "held_out_mismatch_count": metrics.mismatch_count,
+                    "held_out_dimension_mismatch": False,
+                }
+
+            # Score every discovery-exact candidate for ambiguity diagnostics.
+            # These held-out scores are report-only and never affect selection.
+            exact_candidate_diagnostics = [
+                {
+                    "hypothesis": candidate["hypothesis"],
+                    "operations": candidate["operations"],
+                    "complexity": candidate["complexity"],
+                    **score_on_held_out(candidate),
+                }
+                for candidate in exact_candidates
+            ]
+
             if exact_candidates:
                 selected = exact_candidates[0]
-                operations = tuple(selected["operations"])
-                prediction = validate_grid(Hypothesis(operations).apply(held_out["input"]))
-                target = validate_grid(held_out["output"])
-                dimension_mismatch = (
-                    len(prediction) != len(target)
-                    or len(prediction[0]) != len(target[0])
-                )
-                if dimension_mismatch:
-                    held_out_exact = False
-                    held_out_accuracy = 0.0
-                    mismatch_count = len(target) * len(target[0])
-                else:
-                    metrics = evaluate(prediction, target)
-                    held_out_exact = metrics.exact
-                    held_out_accuracy = metrics.accuracy
-                    mismatch_count = metrics.mismatch_count
                 selected_hypothesis = selected["hypothesis"]
+                selected_diagnostic = exact_candidate_diagnostics[0]
+                prediction = validate_grid(
+                    Hypothesis(tuple(selected["operations"])).apply(held_out["input"])
+                )
+                held_out_exact = selected_diagnostic["held_out_exact"]
+                held_out_accuracy = selected_diagnostic["held_out_accuracy"]
+                mismatch_count = selected_diagnostic["held_out_mismatch_count"]
+                dimension_mismatch = selected_diagnostic["held_out_dimension_mismatch"]
             else:
                 selected_hypothesis = None
                 prediction = None
                 dimension_mismatch = False
                 held_out_exact = False
                 held_out_accuracy = 0.0
-                mismatch_count = len(held_out["output"]) * len(held_out["output"][0])
+                mismatch_count = len(target) * len(target[0])
 
             fold = {
                 "held_out_demonstration": held_out_index,
