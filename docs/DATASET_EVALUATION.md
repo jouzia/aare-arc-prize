@@ -93,8 +93,17 @@ family for dimension-changing tasks from ordinary candidate-ranking failures.
 
 ## Dimension-changing grid expansion hypotheses
 
-Nested discovery now compares the existing bounded conditional object-action
-sequences with a separate grid-expansion family. The expansion family includes:
+Nested discovery compares three bounded candidate families: conditional
+object-action sequences, geometric transformations, and grid expansion.
+
+The geometric family reuses the parameter-free operators in
+`src/hypothesis.py`: identity, horizontal/vertical reflections, rotations, and
+compositions up to depth two. It is audited independently on each fold's
+training demonstrations and is accepted only on an exact fit across all of
+them. Dimension-mismatched predictions are recorded as failed hypotheses
+rather than aborting the search.
+
+The expansion family includes:
 
 - rectangular repetition of the input grid;
 - checkerboard tiling and row-/column-striped tiling with alternating
@@ -115,5 +124,6 @@ the grid-expansion candidate counts, plus the selected candidate's exact-fit,
 accuracy, and dimension-mismatch metrics.
 
 These operators are a bounded hypothesis family, not a complete ARC solver.
-Exact fit on training demonstrations is necessary for acceptance but does not
-guarantee generalization.
+The geometric family is likewise deliberately limited to short compositions
+of the listed global transforms. Exact fit on training demonstrations is
+necessary for acceptance but does not guarantee generalization.
