@@ -119,9 +119,10 @@ only when it exactly fits every training-fold demonstration.
 Fold reports include `selected_rule` to identify the selected hypothesis
 family and its parameters. The legacy `selected_sequence` field remains
 populated for object-action sequences and is null for grid-expansion rules.
-Search diagnostics include both the original sequence-search diagnostics and
-the grid-expansion candidate counts, plus the selected candidate's exact-fit,
-accuracy, and dimension-mismatch metrics.
+Search diagnostics include the original sequence-search diagnostics,
+grid-expansion candidate counts, and geometric-transform candidate counts,
+plus the selected candidate's exact-fit, accuracy, and dimension-mismatch
+metrics.
 
 These operators are a bounded hypothesis family, not a complete ARC solver.
 The geometric family is likewise deliberately limited to short compositions
