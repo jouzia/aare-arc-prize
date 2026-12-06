@@ -89,3 +89,30 @@ prediction dimensions differ from the target. Fold-level search diagnostics
 surface the best-ranked candidate's dimension-mismatch count and the
 demonstration input/output shapes. This helps distinguish a missing rule
 family for dimension-changing tasks from ordinary candidate-ranking failures.
+
+
+## Dimension-changing grid expansion hypotheses
+
+Nested discovery now compares the existing bounded conditional object-action
+sequences with a separate grid-expansion family. The expansion family includes:
+
+- rectangular repetition of the input grid;
+- checkerboard tiling with alternating horizontal/vertical reflection or
+  half-turn;
+- masked self-tiling, where each non-background input cell activates a tile
+  containing a copy of the input grid.
+
+The row and column repetition factors are inferred from the dimensions of the
+training input/output pairs. Candidate rules are audited only against the
+training demonstrations in each fold. A rule is applied to the held-out input
+only when it exactly fits every training-fold demonstration.
+
+Fold reports include `selected_rule` to identify the selected hypothesis
+family and its parameters. The legacy `selected_sequence` field remains
+populated for object-action sequences and is null for grid-expansion rules.
+Search diagnostics include both the original sequence-search diagnostics and
+the grid-expansion candidate counts.
+
+These operators are a bounded hypothesis family, not a complete ARC solver.
+Exact fit on training demonstrations is necessary for acceptance but does not
+guarantee generalization.
