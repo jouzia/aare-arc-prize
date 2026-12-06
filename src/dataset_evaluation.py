@@ -55,8 +55,8 @@ def evaluate_training_directory(task_directory, limit_tasks=None, beam_width=1,
     root = Path(task_directory)
     if not root.exists() or not (root.is_dir() or root.is_file()):
         raise ValueError("Dataset source does not exist or is not a file/directory")
-    if limit_tasks is not None and (isinstance(limit_tasks, bool) or
-                                    not isinstance(limit_tasks, int) or limit_tasks < 1):
+    if limit_tasks is not None and (
+            isinstance(limit_tasks, bool) or not isinstance(limit_tasks, int) or limit_tasks < 1):
         raise ValueError("limit_tasks must be a positive integer or None")
 
     task_reports = []
@@ -69,11 +69,12 @@ def evaluate_training_directory(task_directory, limit_tasks=None, beam_width=1,
         for pair in train:
             validate_pair(pair, require_output=True)
         if len(train) < 2:
-            skipped.append({"task_id": task_id,
-                            "reason": "fewer_than_two_training_demonstrations"})
+            skipped.append({
+                "task_id": task_id,
+                "reason": "fewer_than_two_training_demonstrations"})
             continue
-        report = discover_and_validate(train, beam_width=beam_width,
-                                       background=background, connectivity=connectivity)
+        report = discover_and_validate(
+            train, beam_width=beam_width, background=background, connectivity=connectivity)
         task_reports.append({
             "task_id": task_id,
             "training_demonstration_count": len(train),
@@ -82,23 +83,29 @@ def evaluate_training_directory(task_directory, limit_tasks=None, beam_width=1,
 
     if files_considered == 0:
         raise ValueError("No task records found")
-    fold_results = [fold for task in task_reports
-                    for fold in task["validation"]["folds"]]
+    fold_results = [
+        fold for task in task_reports for fold in task["validation"]["folds"]]
     return {
         "dataset_source": str(root),
         "files_considered": files_considered,
         "tasks_evaluated": len(task_reports),
         "tasks_skipped": skipped,
         "fold_count": len(fold_results),
-        "held_out_exact_count": sum(f["held_out_exact"] for f in fold_results),
-        "held_out_exact_rate": (sum(f["held_out_exact"] for f in fold_results) /
-                                len(fold_results)) if fold_results else None,
-        "held_out_mean_accuracy": (sum(f["held_out_accuracy"] for f in fold_results) /
-                                   len(fold_results)) if fold_results else None,
-        "candidate_accepted_fold_count": sum(f["candidate_accepted"] for f in fold_results),
-        "candidate_abstained_fold_count": sum(not f["candidate_accepted"] for f in fold_results),
-        "candidate_acceptance_rate": (sum(f["candidate_accepted"] for f in fold_results) /
-                                      len(fold_results)) if fold_results else None,
+        "beam_width": beam_width,
+        "held_out_exact_count": sum(fold["held_out_exact"] for fold in fold_results),
+        "held_out_exact_rate": (
+            sum(fold["held_out_exact"] for fold in fold_results) / len(fold_results)
+            if fold_results else None),
+        "held_out_mean_accuracy": (
+            sum(fold["held_out_accuracy"] for fold in fold_results) / len(fold_results)
+            if fold_results else None),
+        "candidate_accepted_fold_count": sum(
+            fold["candidate_accepted"] for fold in fold_results),
+        "candidate_abstained_fold_count": sum(
+            not fold["candidate_accepted"] for fold in fold_results),
+        "candidate_acceptance_rate": (
+            sum(fold["candidate_accepted"] for fold in fold_results) / len(fold_results)
+            if fold_results else None),
         "task_results": task_reports,
         "evidence_status": "hypothesis_validation",
         "validation_protocol": "nested_discovery_leave_one_out",
