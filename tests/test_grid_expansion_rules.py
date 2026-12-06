@@ -24,6 +24,40 @@ class GridExpansionRuleTests(unittest.TestCase):
              [2, 1, 1, 2], [4, 3, 3, 4]],
         )
 
+    def test_row_striped_horizontal_reflection(self):
+        source = [[1, 2], [3, 4]]
+        self.assertEqual(
+            checkerboard_tile(source, 3, 3, "flip_horizontal", "row_stripes"),
+            [[1, 2, 1, 2, 1, 2],
+             [3, 4, 3, 4, 3, 4],
+             [2, 1, 2, 1, 2, 1],
+             [4, 3, 4, 3, 4, 3],
+             [1, 2, 1, 2, 1, 2],
+             [3, 4, 3, 4, 3, 4]],
+        )
+
+    def test_column_striped_vertical_reflection(self):
+        source = [[1, 2], [3, 4]]
+        self.assertEqual(
+            checkerboard_tile(source, 2, 3, "flip_vertical", "column_stripes"),
+            [[1, 2, 1, 2, 1, 2],
+             [3, 4, 3, 4, 3, 4],
+             [3, 4, 3, 4, 3, 4],
+             [1, 2, 1, 2, 1, 2]],
+        )
+
+    def test_search_finds_row_striped_rule(self):
+        source = [[1, 2], [3, 4]]
+        target = checkerboard_tile(source, 3, 3, "flip_horizontal", "row_stripes")
+        candidates, _ = search_expansion_rules([
+            {"input": source, "output": target}
+        ])
+        exact = [item for item in candidates if item["all_exact"]]
+        self.assertTrue(exact)
+        self.assertEqual(exact[0]["rule"]["kind"], "checkerboard_tile")
+        self.assertEqual(exact[0]["rule"]["pattern"], "row_stripes")
+        self.assertEqual(exact[0]["rule"]["alternate"], "flip_horizontal")
+
     def test_masked_self_tile(self):
         self.assertEqual(
             masked_self_tile([[1, 0], [0, 2]]),
