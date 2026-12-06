@@ -116,7 +116,7 @@ class NestedGeneralizationTests(unittest.TestCase):
         report = discover_and_validate(self.demos, beam_width=1)
         self.assertEqual(report["evidence_status"], "hypothesis_validation")
         self.assertEqual(report["split"], "demonstration_folds")
-        self.assertEqual(report["search_scope"], "bounded_two_step_rule_family")
+        self.assertEqual(report["search_scope"], "bounded_object_sequence_and_grid_expansion_families")
 
 
 if __name__ == "__main__":
