@@ -103,6 +103,14 @@ def audit_geometric_training_dataset(dataset_source):
                 "discovery_demonstration_count": len(discovery),
                 "geometric_candidate_count": len(candidates),
                 "geometric_exact_fit_count": len(exact_candidates),
+                "exact_fit_candidate_diagnostics": exact_candidate_diagnostics,
+                "held_out_exact_fit_candidate_count": sum(
+                    item["held_out_exact"] for item in exact_candidate_diagnostics
+                ),
+                "held_out_exact_fit_candidate_hypotheses": [
+                    item["hypothesis"] for item in exact_candidate_diagnostics
+                    if item["held_out_exact"]
+                ],
                 "selected_hypothesis": selected_hypothesis,
                 "candidate_accepted": bool(exact_candidates),
                 "held_out_exact": held_out_exact,
