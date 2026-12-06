@@ -128,3 +128,32 @@ These operators are a bounded hypothesis family, not a complete ARC solver.
 The geometric family is likewise deliberately limited to short compositions
 of the listed global transforms. Exact fit on training demonstrations is
 necessary for acceptance but does not guarantee generalization.
+
+
+## Geometric-only full-training audit
+
+Before running the complete three-family evaluator, use the lightweight
+geometric-only audit to measure whether the bounded transform family is
+applicable anywhere in the training set. It performs nested leave-one-demo-out
+discovery for identity, reflections, rotations, and compositions up to depth
+two. Each fold uses only its remaining training demonstrations; an accepted
+transform is applied to the withheld demonstration and scored separately.
+
+This audit deliberately does not run the more expensive object-action
+composition search or grid-expansion search. It is a diagnostic for geometric
+coverage, not a replacement for the full evaluator and not a competition
+test-set score.
+
+Kaggle command (all task records in the official training-challenges file):
+
+```python
+!python -u -m src.geometric_dataset_audit_cli \
+    "/kaggle/input/competitions/arc-prize-2026-arc-agi-2/arc-agi_training_challenges.json" \
+    --output "/kaggle/working/aare-geometric-training-audit.json"
+```
+
+The JSON report gives per-task and per-fold geometric candidate acceptance,
+selected transform, withheld-demo exact match, and explicit evidence-scope
+flags. Do not use task-level shortlist selection as an unbiased estimate of
+general ARC performance; report the fold-wise protocol and all evaluated
+training tasks.
