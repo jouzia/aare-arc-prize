@@ -77,8 +77,8 @@ Use a small task limit and a moderate beam width while diagnosing search:
     --output "/kaggle/working/aare-search-diagnostics-beam4.json"
 ```
 
-The diagnostic counts describe the current bounded two-step rule family only.
-They do not establish that no valid ARC rule exists outside that family.
+The diagnostic counts describe the bounded object-action sequence search. They do
+not establish that no valid ARC rule exists outside that family.
 
 
 ## Input/output dimension diagnostics
@@ -111,7 +111,8 @@ Fold reports include `selected_rule` to identify the selected hypothesis
 family and its parameters. The legacy `selected_sequence` field remains
 populated for object-action sequences and is null for grid-expansion rules.
 Search diagnostics include both the original sequence-search diagnostics and
-the grid-expansion candidate counts.
+the grid-expansion candidate counts, plus the selected candidate's exact-fit,
+accuracy, and dimension-mismatch metrics.
 
 These operators are a bounded hypothesis family, not a complete ARC solver.
 Exact fit on training demonstrations is necessary for acceptance but does not
