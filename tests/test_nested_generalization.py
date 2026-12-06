@@ -66,6 +66,16 @@ class NestedGeneralizationTests(unittest.TestCase):
                              "no_returned_candidate_exactly_fits_all_training_demonstrations")
             self.assertEqual(fold["held_out_accuracy"], 0.0)
 
+    def test_fold_reports_search_diagnostics(self):
+        report = discover_and_validate(self.demos, beam_width=2)
+        diagnostics = report["folds"][0]["search_diagnostics"]
+        self.assertEqual(report["beam_width"], 2)
+        self.assertEqual(diagnostics["beam_width"], 2)
+        self.assertGreater(diagnostics["single_step_candidate_count"], 0)
+        self.assertEqual(diagnostics["first_stage_retained_count"], 2)
+        self.assertGreater(diagnostics["two_step_composition_count"], 0)
+        self.assertLessEqual(diagnostics["returned_candidate_count"], 2)
+
     def test_metrics_separate(self):
         report = discover_and_validate(self.demos, beam_width=1)
         for fold in report["folds"]:
