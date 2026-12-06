@@ -40,10 +40,10 @@ class GridExpansionRuleTests(unittest.TestCase):
         source = [[1, 2], [3, 4]]
         self.assertEqual(
             checkerboard_tile(source, 2, 3, "flip_vertical", "column_stripes"),
-            [[1, 2, 1, 2, 1, 2],
-             [3, 4, 3, 4, 3, 4],
-             [3, 4, 3, 4, 3, 4],
-             [1, 2, 1, 2, 1, 2]],
+            [[1, 2, 3, 4, 1, 2],
+             [3, 4, 1, 2, 3, 4],
+             [1, 2, 3, 4, 1, 2],
+             [3, 4, 1, 2, 3, 4]],
         )
 
     def test_search_finds_row_striped_rule(self):
