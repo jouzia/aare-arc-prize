@@ -52,6 +52,16 @@ def audit_sequence(sequence, demonstrations, background=0, connectivity=4):
         "exact_demonstrations": sum(result["exact"] for result in results),
         "all_exact": all(result["exact"] for result in results),
         "mean_accuracy": sum(result["accuracy"] for result in results) / len(results),
+        "dimension_mismatch_demonstrations": sum(
+            result["dimension_mismatch"] for result in results),
+        "input_output_shapes": [
+            {
+                "demonstration": index,
+                "input": [len(pair["input"]), len(pair["input"][0])],
+                "output": [len(pair["output"]), len(pair["output"][0])],
+            }
+            for index, pair in enumerate(demonstrations)
+        ],
         "results": results, "evidence_status": "hypothesis",
         "split": "training_demonstrations",
     }
@@ -102,6 +112,10 @@ def search_sequences_with_diagnostics(
         "best_exact_demonstrations": (
             composed[0]["exact_demonstrations"] if composed else 0),
         "best_mean_accuracy": composed[0]["mean_accuracy"] if composed else 0.0,
+        "best_candidate_dimension_mismatch_count": (
+            composed[0]["dimension_mismatch_demonstrations"] if composed else 0),
+        "training_input_output_shapes": (
+            composed[0]["input_output_shapes"] if composed else []),
     }
     return returned, diagnostics
 
