@@ -29,7 +29,7 @@ class GridExpansionRuleTests(unittest.TestCase):
             masked_self_tile([[1, 0], [0, 2]]),
             [[1, 0, 0, 0],
              [0, 2, 0, 0],
-             [0, 0, 0, 0],
+             [0, 0, 1, 0],
              [0, 0, 0, 2]],
         )
 
