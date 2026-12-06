@@ -79,3 +79,13 @@ Use a small task limit and a moderate beam width while diagnosing search:
 
 The diagnostic counts describe the current bounded two-step rule family only.
 They do not establish that no valid ARC rule exists outside that family.
+
+
+## Input/output dimension diagnostics
+
+Each candidate audit records the input and target dimensions for every
+training demonstration and counts demonstrations where the candidate's
+prediction dimensions differ from the target. Fold-level search diagnostics
+surface the best-ranked candidate's dimension-mismatch count and the
+demonstration input/output shapes. This helps distinguish a missing rule
+family for dimension-changing tasks from ordinary candidate-ranking failures.
