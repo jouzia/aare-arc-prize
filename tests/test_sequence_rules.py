@@ -1,5 +1,5 @@
 import unittest
-from src.sequence_rules import apply_sequence, audit_sequence, search_sequences
+from src.sequence_rules import apply_sequence, audit_sequence, search_sequences, search_sequences_with_diagnostics
 
 class SequenceRulesTests(unittest.TestCase):
     def test_empty_sequence_rejected(self):
@@ -27,6 +27,21 @@ class SequenceRulesTests(unittest.TestCase):
     def test_search_bounded(self):
         result=search_sequences([{"input":[[1]],"output":[[1]]}],beam_width=1)
         self.assertEqual(len(result),1)
+    def test_search_diagnostics_expose_both_pruning_stages(self):
+        demos = [{"input": [[1]], "output": [[1]]}]
+        candidates, diagnostics = search_sequences_with_diagnostics(demos, beam_width=2)
+        self.assertEqual(len(candidates), 2)
+        self.assertEqual(diagnostics["beam_width"], 2)
+        self.assertGreater(diagnostics["single_step_candidate_count"], 0)
+        self.assertEqual(diagnostics["first_stage_retained_count"], 2)
+        self.assertEqual(
+            diagnostics["two_step_composition_count"],
+            2 * diagnostics["single_step_candidate_count"])
+        self.assertLessEqual(diagnostics["returned_candidate_count"], 2)
+        self.assertGreaterEqual(
+            diagnostics["two_step_exact_fit_count_before_final_truncation"],
+            diagnostics["returned_exact_fit_count"])
+
     def test_evidence_label(self):
         seq=[{"condition":"single_object","selector":"largest","action":"retain"}]
         self.assertEqual(audit_sequence(seq,[{"input":[[1]],"output":[[1]]}])["split"],"training_demonstrations")
