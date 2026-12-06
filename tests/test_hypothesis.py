@@ -42,7 +42,7 @@ class HypothesisTests(unittest.TestCase):
     def test_rectangular_rotation_matches_dimensions(self):
         source = [[1, 2, 3]]
         target = [[1], [2], [3]]
-        audit = audit_hypothesis(Hypothesis(("rotate_counterclockwise",)), [{"input": source, "output": target}])
+        audit = audit_hypothesis(Hypothesis(("rotate_clockwise",)), [{"input": source, "output": target}])
         self.assertTrue(audit["all_exact"])
 
     def test_dimension_mismatch_is_scored_without_aborting_search(self):
