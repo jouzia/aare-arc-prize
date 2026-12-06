@@ -91,7 +91,7 @@ demonstration input/output shapes. This helps distinguish a missing rule
 family for dimension-changing tasks from ordinary candidate-ranking failures.
 
 
-## Dimension-changing grid expansion hypotheses
+## Additional nested discovery families
 
 Nested discovery compares three bounded candidate families: conditional
 object-action sequences, geometric transformations, and grid expansion.
@@ -117,8 +117,8 @@ training demonstrations in each fold. A rule is applied to the held-out input
 only when it exactly fits every training-fold demonstration.
 
 Fold reports include `selected_rule` to identify the selected hypothesis
-family and its parameters. The legacy `selected_sequence` field remains
-populated for object-action sequences and is null for grid-expansion rules.
+family and its parameters. The legacy `selected_sequence` field remains populated for object-action
+sequences and is null for grid-expansion and geometric-transform rules.
 Search diagnostics include the original sequence-search diagnostics,
 grid-expansion candidate counts, and geometric-transform candidate counts,
 plus the selected candidate's exact-fit, accuracy, and dimension-mismatch
