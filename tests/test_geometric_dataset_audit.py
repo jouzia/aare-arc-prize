@@ -33,6 +33,33 @@ class GeometricDatasetAuditTests(unittest.TestCase):
             self.assertTrue(fold["held_out_exact"])
             self.assertIsNotNone(fold["selected_hypothesis"])
 
+    def test_reports_all_exact_fit_candidates_without_using_held_out_to_select(self):
+        with tempfile.TemporaryDirectory() as root:
+            source = Path(root) / "arc_training.json"
+            identical_grid = [[1, 1], [1, 1]]
+            source.write_text(json.dumps({
+                "ambiguous_task": {
+                    "train": [
+                        {"input": identical_grid, "output": identical_grid},
+                        {"input": identical_grid, "output": identical_grid},
+                    ],
+                    "test": [],
+                }
+            }), encoding="utf-8")
+            report = audit_geometric_training_dataset(source)
+
+        for fold in report["task_results"][0]["folds"]:
+            diagnostics = fold["exact_fit_candidate_diagnostics"]
+            self.assertEqual(fold["geometric_exact_fit_count"], 31)
+            self.assertEqual(len(diagnostics), 31)
+            self.assertEqual(fold["held_out_exact_fit_candidate_count"], 31)
+            self.assertEqual(fold["selected_hypothesis"], "identity")
+            self.assertEqual(
+                fold["held_out_exact_fit_candidate_hypotheses"],
+                [item["hypothesis"] for item in diagnostics],
+            )
+            self.assertTrue(all(item["held_out_exact"] for item in diagnostics))
+
     def test_skips_tasks_with_fewer_than_two_demonstrations(self):
         with tempfile.TemporaryDirectory() as root:
             source = Path(root) / "arc_training.json"
