@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import patch
 from src.nested_generalization import discover_and_validate
+from src.grid_expansion_rules import checkerboard_tile, masked_self_tile
 
 
 class NestedGeneralizationTests(unittest.TestCase):
@@ -75,6 +76,34 @@ class NestedGeneralizationTests(unittest.TestCase):
         self.assertEqual(diagnostics["first_stage_retained_count"], 2)
         self.assertGreater(diagnostics["two_step_composition_count"], 0)
         self.assertLessEqual(diagnostics["returned_candidate_count"], 2)
+
+    def test_nested_discovery_selects_checkerboard_grid_expansion(self):
+        first = [[1, 2], [3, 4]]
+        second = [[5, 1], [2, 8]]
+        demos = [
+            {"input": first, "output": checkerboard_tile(first, 3, 3)},
+            {"input": second, "output": checkerboard_tile(second, 3, 3)},
+        ]
+        report = discover_and_validate(demos, beam_width=1)
+        self.assertEqual(report["candidate_accepted_fold_count"], 2)
+        for fold in report["folds"]:
+            self.assertEqual(fold["selected_rule"]["type"], "grid_expansion")
+            self.assertEqual(fold["selected_rule"]["rule"]["kind"], "checkerboard_tile")
+            self.assertTrue(fold["held_out_exact"])
+
+    def test_nested_discovery_selects_masked_self_tile(self):
+        first = [[1, 0], [0, 2]]
+        second = [[3, 0], [4, 3]]
+        demos = [
+            {"input": first, "output": masked_self_tile(first)},
+            {"input": second, "output": masked_self_tile(second)},
+        ]
+        report = discover_and_validate(demos, beam_width=1)
+        self.assertEqual(report["candidate_accepted_fold_count"], 2)
+        for fold in report["folds"]:
+            self.assertEqual(fold["selected_rule"]["type"], "grid_expansion")
+            self.assertEqual(fold["selected_rule"]["rule"]["kind"], "masked_self_tile")
+            self.assertTrue(fold["held_out_exact"])
 
     def test_metrics_separate(self):
         report = discover_and_validate(self.demos, beam_width=1)
