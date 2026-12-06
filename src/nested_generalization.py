@@ -97,6 +97,12 @@ def discover_and_validate(demonstrations, beam_width=1, background=0, connectivi
         combined_diagnostics["grid_expansion_candidate_count"] = len(expansion_candidates)
         combined_diagnostics["selected_candidate_type"] = (
             training_audit["rule_type"] if candidate_accepted else None)
+        combined_diagnostics["selected_candidate_exact_demonstrations"] = (
+            training_audit["exact_demonstrations"])
+        combined_diagnostics["selected_candidate_mean_accuracy"] = (
+            training_audit["mean_accuracy"])
+        combined_diagnostics["selected_candidate_dimension_mismatch_count"] = (
+            training_audit.get("dimension_mismatch_demonstrations", 0))
 
         folds.append({
             "held_out_demonstration": held_out_index,
