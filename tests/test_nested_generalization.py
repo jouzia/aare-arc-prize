@@ -81,6 +81,20 @@ class NestedGeneralizationTests(unittest.TestCase):
         self.assertGreater(diagnostics["two_step_composition_count"], 0)
         self.assertLessEqual(diagnostics["returned_candidate_count"], 2)
 
+    def test_nested_discovery_selects_geometric_rotation(self):
+        demos = [
+            {"input": [[1, 2], [3, 4]], "output": [[3, 1], [4, 2]]},
+            {"input": [[5, 6], [7, 8]], "output": [[7, 5], [8, 6]]},
+        ]
+        report = discover_and_validate(demos, beam_width=1)
+        self.assertEqual(report["held_out_exact_count"], 2)
+        for fold in report["folds"]:
+            self.assertEqual(fold["selected_rule"]["type"], "geometric_transform")
+            self.assertEqual(fold["selected_rule"]["operations"], ["rotate_clockwise"])
+            self.assertTrue(fold["held_out_exact"])
+            self.assertEqual(
+                fold["search_diagnostics"]["geometric_transform_search"]["exact_fit_count"], 1)
+
     def test_nested_discovery_selects_checkerboard_grid_expansion(self):
         first = [[1, 2], [3, 4]]
         second = [[5, 1], [2, 8]]
@@ -138,7 +152,9 @@ class NestedGeneralizationTests(unittest.TestCase):
         report = discover_and_validate(self.demos, beam_width=1)
         self.assertEqual(report["evidence_status"], "hypothesis_validation")
         self.assertEqual(report["split"], "demonstration_folds")
-        self.assertEqual(report["search_scope"], "bounded_object_sequence_and_grid_expansion_families")
+        self.assertEqual(
+            report["search_scope"],
+            "bounded_object_sequence_grid_expansion_and_geometric_transform_families")
 
 
 if __name__ == "__main__":
