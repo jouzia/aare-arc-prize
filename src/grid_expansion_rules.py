@@ -173,8 +173,10 @@ def search_expansion_rules(demonstrations):
             })
 
     # Self-tiling is applicable when output block dimensions equal input dimensions.
-    if (row_repeats, col_repeats) == (len(demonstrations[0]["input"]),
-                                      len(demonstrations[0]["input"][0])):
+    if ((row_repeats > 1 or col_repeats > 1)
+            and (row_repeats, col_repeats) == (
+                len(demonstrations[0]["input"]),
+                len(demonstrations[0]["input"][0]))):
         rules.extend({"kind": "masked_self_tile", "background": colour}
                      for colour in range(10))
 
