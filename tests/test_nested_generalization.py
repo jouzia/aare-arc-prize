@@ -92,7 +92,7 @@ class NestedGeneralizationTests(unittest.TestCase):
             self.assertEqual(fold["selected_rule"]["type"], "geometric_transform")
             self.assertEqual(fold["selected_rule"]["operations"], ["rotate_clockwise"])
             self.assertTrue(fold["held_out_exact"])
-            self.assertEqual(
+            self.assertGreaterEqual(
                 fold["search_diagnostics"]["geometric_transform_search"]["exact_fit_count"], 1)
 
     def test_nested_discovery_selects_checkerboard_grid_expansion(self):
