@@ -60,6 +60,35 @@ class GeometricDatasetAuditTests(unittest.TestCase):
             )
             self.assertTrue(all(item["held_out_exact"] for item in diagnostics))
 
+    def test_reports_progress_after_each_task(self):
+        with tempfile.TemporaryDirectory() as root:
+            source = Path(root) / "arc_training.json"
+            source.write_text(json.dumps({
+                "task_a": {
+                    "train": [
+                        {"input": [[1]], "output": [[1]]},
+                        {"input": [[2]], "output": [[2]]},
+                    ],
+                    "test": [],
+                },
+                "task_b": {
+                    "train": [{"input": [[1]], "output": [[1]]}],
+                    "test": [],
+                },
+            }), encoding="utf-8")
+            progress = []
+
+            report = audit_geometric_training_dataset(
+                source,
+                progress_callback=lambda count, task_id, folds: progress.append(
+                    (count, task_id, folds)
+                ),
+            )
+
+        self.assertEqual(progress, [(1, "task_a", 2), (2, "task_b", 0)])
+        self.assertEqual(report["tasks_evaluated"], 1)
+        self.assertEqual(len(report["tasks_skipped"]), 1)
+
     def test_skips_tasks_with_fewer_than_two_demonstrations(self):
         with tempfile.TemporaryDirectory() as root:
             source = Path(root) / "arc_training.json"
