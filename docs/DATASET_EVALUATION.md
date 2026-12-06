@@ -97,8 +97,8 @@ Nested discovery now compares the existing bounded conditional object-action
 sequences with a separate grid-expansion family. The expansion family includes:
 
 - rectangular repetition of the input grid;
-- checkerboard tiling with alternating horizontal/vertical reflection or
-  half-turn;
+- checkerboard tiling and row-/column-striped tiling with alternating
+  horizontal/vertical reflection or half-turn;
 - masked self-tiling, where each non-background input cell activates a tile
   containing a copy of the input grid.
 
