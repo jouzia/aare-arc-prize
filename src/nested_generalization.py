@@ -2,10 +2,22 @@
 
 Discovery is rerun using only each fold's training demonstrations. A candidate
 is applied to the held-out input only when it exactly fits every training-fold
-demonstration; otherwise the evaluator abstains.
+demonstration. Both object-action sequences and grid-expansion hypotheses are
+considered; test records are never accessed.
 """
 from .sequence_rules import search_sequences_with_diagnostics, apply_sequence
+from .grid_expansion_rules import search_expansion_rules, apply_expansion_rule
 from .evaluator import evaluate, validate_grid
+
+
+def _candidate_sort_key(candidate):
+    description = candidate.get("sequence", candidate.get("rule", {}))
+    return (
+        -candidate["exact_demonstrations"],
+        -candidate["mean_accuracy"],
+        candidate.get("complexity", 1),
+        repr(description),
+    )
 
 
 def discover_and_validate(demonstrations, beam_width=1, background=0, connectivity=4):
@@ -18,19 +30,45 @@ def discover_and_validate(demonstrations, beam_width=1, background=0, connectivi
     folds = []
     for held_out_index, held_out in enumerate(demonstrations):
         training = [pair for i, pair in enumerate(demonstrations) if i != held_out_index]
-        candidates, search_diagnostics = search_sequences_with_diagnostics(
+        sequence_candidates, sequence_diagnostics = search_sequences_with_diagnostics(
             training, beam_width=beam_width,
             background=background, connectivity=connectivity)
+        expansion_candidates, expansion_diagnostics = search_expansion_rules(training)
+
+        candidates = []
+        for candidate in sequence_candidates:
+            item = dict(candidate)
+            item["rule_type"] = "object_sequence"
+            item["complexity"] = len(item["sequence"])
+            candidates.append(item)
+        for candidate in expansion_candidates:
+            candidates.append(dict(candidate))
+
         if not candidates:
-            raise RuntimeError("Discovery returned no candidate sequences")
+            raise RuntimeError("Discovery returned no candidate hypotheses")
+        candidates.sort(key=_candidate_sort_key)
         training_audit = candidates[0]
         candidate_accepted = bool(training_audit["all_exact"])
         target = validate_grid(held_out["output"])
 
         if candidate_accepted:
-            chosen = training_audit["sequence"]
-            prediction = validate_grid(apply_sequence(
-                held_out["input"], chosen, background, connectivity))
+            if training_audit["rule_type"] == "grid_expansion":
+                selected_rule = {
+                    "type": "grid_expansion",
+                    "rule": dict(training_audit["rule"]),
+                }
+                chosen_sequence = None
+                prediction = validate_grid(apply_expansion_rule(
+                    held_out["input"], training_audit["rule"]))
+            else:
+                chosen_sequence = training_audit["sequence"]
+                selected_rule = {
+                    "type": "object_sequence",
+                    "sequence": [dict(step) for step in chosen_sequence],
+                }
+                prediction = validate_grid(apply_sequence(
+                    held_out["input"], chosen_sequence, background, connectivity))
+
             dimension_mismatch = (
                 len(prediction) != len(target) or len(prediction[0]) != len(target[0]))
             if dimension_mismatch:
@@ -44,7 +82,8 @@ def discover_and_validate(demonstrations, beam_width=1, background=0, connectivi
                 held_out_mismatch_count = metrics.mismatch_count
             rejection_reason = None
         else:
-            chosen = None
+            chosen_sequence = None
+            selected_rule = None
             prediction = None
             dimension_mismatch = False
             held_out_exact = False
@@ -52,16 +91,25 @@ def discover_and_validate(demonstrations, beam_width=1, background=0, connectivi
             held_out_mismatch_count = len(target) * len(target[0])
             rejection_reason = "no_returned_candidate_exactly_fits_all_training_demonstrations"
 
+        combined_diagnostics = dict(sequence_diagnostics)
+        combined_diagnostics["sequence_search"] = dict(sequence_diagnostics)
+        combined_diagnostics["grid_expansion_search"] = expansion_diagnostics
+        combined_diagnostics["grid_expansion_candidate_count"] = len(expansion_candidates)
+        combined_diagnostics["selected_candidate_type"] = (
+            training_audit["rule_type"] if candidate_accepted else None)
+
         folds.append({
             "held_out_demonstration": held_out_index,
             "training_demonstration_count": len(training),
-            "selected_sequence": None if chosen is None else [dict(step) for step in chosen],
+            "selected_sequence": None if chosen_sequence is None else [
+                dict(step) for step in chosen_sequence],
+            "selected_rule": selected_rule,
             "candidate_accepted": candidate_accepted,
             "candidate_rejection_reason": rejection_reason,
             "training_exact_demonstrations": training_audit["exact_demonstrations"],
             "training_all_exact": training_audit["all_exact"],
             "training_mean_accuracy": training_audit["mean_accuracy"],
-            "search_diagnostics": search_diagnostics,
+            "search_diagnostics": combined_diagnostics,
             "held_out_exact": held_out_exact,
             "held_out_accuracy": held_out_accuracy,
             "held_out_mismatch_count": held_out_mismatch_count,
@@ -83,5 +131,5 @@ def discover_and_validate(demonstrations, beam_width=1, background=0, connectivi
         "evidence_status": "hypothesis_validation",
         "validation_protocol": "nested_discovery_leave_one_out",
         "split": "demonstration_folds",
-        "search_scope": "bounded_two_step_rule_family",
+        "search_scope": "bounded_object_sequence_and_grid_expansion_families",
     }
