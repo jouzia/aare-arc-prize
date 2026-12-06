@@ -35,7 +35,7 @@ class NestedGeneralizationTests(unittest.TestCase):
             "all_exact": True,
             "mean_accuracy": 1.0,
         }
-        with patch("src.nested_generalization.search_sequences", return_value=[candidate]), \
+        with patch("src.nested_generalization.search_sequences_with_diagnostics", return_value=([candidate], {"beam_width": 1, "single_step_candidate_count": 1, "first_stage_retained_count": 1, "two_step_composition_count": 1, "two_step_exact_fit_count_before_final_truncation": 1, "returned_candidate_count": 1, "returned_exact_fit_count": 1, "best_exact_demonstrations": 1, "best_mean_accuracy": 1.0})), \
              patch("src.nested_generalization.apply_sequence", return_value=[[1]]):
             report = discover_and_validate(self.demos, beam_width=1)
         self.assertEqual(report["fold_count"], 2)
@@ -51,7 +51,7 @@ class NestedGeneralizationTests(unittest.TestCase):
             "all_exact": False,
             "mean_accuracy": 0.75,
         }
-        with patch("src.nested_generalization.search_sequences", return_value=[candidate]), \
+        with patch("src.nested_generalization.search_sequences_with_diagnostics", return_value=([candidate], {"beam_width": 1, "single_step_candidate_count": 1, "first_stage_retained_count": 1, "two_step_composition_count": 1, "two_step_exact_fit_count_before_final_truncation": 1, "returned_candidate_count": 1, "returned_exact_fit_count": 1, "best_exact_demonstrations": 1, "best_mean_accuracy": 1.0})), \
              patch("src.nested_generalization.apply_sequence",
                    side_effect=AssertionError("rejected candidate must not be applied")):
             report = discover_and_validate(self.demos, beam_width=1)
