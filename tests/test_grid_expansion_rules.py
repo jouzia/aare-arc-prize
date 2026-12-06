@@ -70,6 +70,14 @@ class GridExpansionRuleTests(unittest.TestCase):
         })
         self.assertGreaterEqual(diagnostics["exact_fit_count"], 1)
 
+    def test_search_does_not_generate_identity_scale_self_tile(self):
+        candidates, diagnostics = search_expansion_rules([
+            {"input": [[2]], "output": [[2]]}
+        ])
+        self.assertEqual(candidates, [])
+        self.assertEqual(diagnostics["candidate_count"], 0)
+        self.assertTrue(diagnostics["consistent_scale"])
+
     def test_rejects_invalid_repeat_parameters(self):
         with self.assertRaises(ValueError):
             repeat_grid([[1]], 0, 1)
