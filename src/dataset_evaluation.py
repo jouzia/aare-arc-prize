@@ -112,7 +112,7 @@ def evaluate_training_directory(task_directory, limit_tasks=None, beam_width=1,
         "data_scope": "training_demonstrations_only",
         "test_targets_accessed": False,
         "test_inputs_accessed": False,
-        "search_scope": "bounded_object_sequence_and_grid_expansion_families",
+        "search_scope": "bounded_object_sequence_grid_expansion_and_geometric_transform_families",
     }
 
 
