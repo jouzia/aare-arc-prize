@@ -95,6 +95,24 @@ class NestedGeneralizationTests(unittest.TestCase):
             self.assertEqual(fold["selected_rule"]["rule"]["kind"], "checkerboard_tile")
             self.assertTrue(fold["held_out_exact"])
 
+    def test_nested_discovery_selects_row_striped_expansion(self):
+        first = [[8, 6], [6, 4]]
+        second = [[7, 9], [4, 3]]
+        demos = [
+            {"input": first, "output": checkerboard_tile(
+                first, 3, 3, "flip_horizontal", "row_stripes")},
+            {"input": second, "output": checkerboard_tile(
+                second, 3, 3, "flip_horizontal", "row_stripes")},
+        ]
+        report = discover_and_validate(demos, beam_width=1)
+        self.assertEqual(report["candidate_accepted_fold_count"], 2)
+        self.assertEqual(report["held_out_exact_count"], 2)
+        for fold in report["folds"]:
+            self.assertEqual(fold["selected_rule"]["type"], "grid_expansion")
+            self.assertEqual(fold["selected_rule"]["rule"]["pattern"], "row_stripes")
+            self.assertEqual(fold["selected_rule"]["rule"]["alternate"], "flip_horizontal")
+            self.assertTrue(fold["held_out_exact"])
+
     def test_nested_discovery_selects_masked_self_tile(self):
         first = [[1, 0], [0, 2]]
         second = [[3, 0], [4, 3]]
