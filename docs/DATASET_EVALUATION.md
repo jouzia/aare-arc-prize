@@ -157,3 +157,13 @@ selected transform, withheld-demo exact match, and explicit evidence-scope
 flags. Do not use task-level shortlist selection as an unbiased estimate of
 general ARC performance; report the fold-wise protocol and all evaluated
 training tasks.
+
+Each accepted fold also records every discovery-exact candidate and its
+report-only score on the withheld demonstration. This exposes ambiguity when
+multiple transforms fit the discovery demonstrations. The selected candidate
+remains the first candidate under the pre-existing discovery-only ranking;
+withheld-demo outcomes never affect candidate selection. Compare
+`geometric_exact_fit_count` with
+`held_out_exact_fit_candidate_count` to identify folds where exact-fit
+alternatives disagree on the withheld example. These alternative scores are
+diagnostics, not a selection or tuning signal.
