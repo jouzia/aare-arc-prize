@@ -13,8 +13,12 @@ from .hypothesis import Hypothesis, search_hypotheses
 from .task_io import validate_pair
 
 
-def audit_geometric_training_dataset(dataset_source):
-    """Run geometric-only nested leave-one-out diagnostics over ARC train data."""
+def audit_geometric_training_dataset(dataset_source, progress_callback=None):
+    """Run geometric-only nested leave-one-out diagnostics over ARC train data.
+
+    If supplied, progress_callback receives (completed_tasks, task_id, fold_count)
+    after each task has been fully audited or skipped.
+    """
     source = Path(dataset_source)
     if not source.exists() or not (source.is_dir() or source.is_file()):
         raise ValueError("Dataset source does not exist or is not a file/directory")
@@ -22,6 +26,7 @@ def audit_geometric_training_dataset(dataset_source):
     task_reports = []
     skipped = []
     fold_reports = []
+    completed_tasks = 0
 
     for task_id, demonstrations in _load_training_tasks(source):
         for pair in demonstrations:
@@ -31,6 +36,9 @@ def audit_geometric_training_dataset(dataset_source):
                 "task_id": task_id,
                 "reason": "fewer_than_two_training_demonstrations",
             })
+            completed_tasks += 1
+            if progress_callback is not None:
+                progress_callback(completed_tasks, task_id, 0)
             continue
 
         folds = []
@@ -137,6 +145,9 @@ def audit_geometric_training_dataset(dataset_source):
             ),
             "folds": folds,
         })
+        completed_tasks += 1
+        if progress_callback is not None:
+            progress_callback(completed_tasks, task_id, len(folds))
 
     if not task_reports and not skipped:
         raise ValueError("No task records found")
