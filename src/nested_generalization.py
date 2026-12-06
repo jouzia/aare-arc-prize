@@ -2,8 +2,8 @@
 
 Discovery is rerun using only each fold's training demonstrations. A candidate
 is applied to the held-out input only when it exactly fits every training-fold
-demonstration. Both object-action sequences and grid-expansion hypotheses are
-considered; test records are never accessed.
+demonstration. Object-action sequences, geometric transformations, and
+grid-expansion hypotheses are considered; test records are never accessed.
 """
 from .sequence_rules import search_sequences_with_diagnostics, apply_sequence
 from .grid_expansion_rules import search_expansion_rules, apply_expansion_rule
