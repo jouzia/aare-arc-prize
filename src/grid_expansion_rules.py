@@ -32,20 +32,30 @@ def repeat_grid(grid, row_repeats, col_repeats):
     ]
 
 
-def checkerboard_tile(grid, row_repeats, col_repeats, alternate="flip_horizontal"):
-    """Tile a grid, alternating original and transformed tiles by block parity."""
+def checkerboard_tile(
+        grid, row_repeats, col_repeats, alternate="flip_horizontal",
+        pattern="checkerboard"):
+    """Tile a grid with checkerboard or axis-specific stripe alternation."""
     grid = validate_grid(grid)
     row_repeats = _positive_int(row_repeats, "row_repeats")
     col_repeats = _positive_int(col_repeats, "col_repeats")
     if alternate not in ALTERNATE_TRANSFORMS:
         raise ValueError(f"Unknown alternate transform: {alternate}")
+    if pattern not in {"checkerboard", "row_stripes", "column_stripes"}:
+        raise ValueError(f"Unknown tiling pattern: {pattern}")
 
     transform = ALTERNATE_TRANSFORMS[alternate]
     tile_rows = []
     for block_row in range(row_repeats):
         transformed_tiles = []
         for block_col in range(col_repeats):
-            tile = grid if (block_row + block_col) % 2 == 0 else transform(grid)
+            if pattern == "checkerboard":
+                transformed = (block_row + block_col) % 2 == 1
+            elif pattern == "row_stripes":
+                transformed = block_row % 2 == 1
+            else:
+                transformed = block_col % 2 == 1
+            tile = transform(grid) if transformed else grid
             transformed_tiles.append(tile)
         for inner_row in range(len(grid)):
             tile_rows.append([
@@ -88,7 +98,8 @@ def apply_expansion_rule(grid, rule):
     if kind == "checkerboard_tile":
         return checkerboard_tile(
             grid, rule["row_repeats"], rule["col_repeats"],
-            rule.get("alternate", "flip_horizontal"))
+            rule.get("alternate", "flip_horizontal"),
+            rule.get("pattern", "checkerboard"))
     if kind == "masked_self_tile":
         return masked_self_tile(grid, rule.get("background", 0))
     raise ValueError(f"Unknown expansion rule kind: {kind}")
@@ -165,12 +176,14 @@ def search_expansion_rules(demonstrations):
             "col_repeats": col_repeats,
         })
         for alternate in ALTERNATE_TRANSFORMS:
-            rules.append({
-                "kind": "checkerboard_tile",
-                "row_repeats": row_repeats,
-                "col_repeats": col_repeats,
-                "alternate": alternate,
-            })
+            for pattern in ("checkerboard", "row_stripes", "column_stripes"):
+                rules.append({
+                    "kind": "checkerboard_tile",
+                    "row_repeats": row_repeats,
+                    "col_repeats": col_repeats,
+                    "alternate": alternate,
+                    "pattern": pattern,
+                })
 
     # Self-tiling is applicable when output block dimensions equal input dimensions.
     if ((row_repeats > 1 or col_repeats > 1)
