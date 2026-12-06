@@ -22,6 +22,15 @@ class SequenceRulesTests(unittest.TestCase):
         self.assertTrue(result["dimension_mismatch"])
         self.assertFalse(audit["all_exact"])
 
+    def test_audit_reports_input_output_shapes_and_dimension_mismatches(self):
+        demos = [{"input": [[1]], "output": [[1, 1]]}]
+        sequence = [{"condition": "single_object", "selector": "largest", "action": "retain"}]
+        audit = audit_sequence(sequence, demos)
+        self.assertEqual(audit["dimension_mismatch_demonstrations"], 1)
+        self.assertEqual(audit["input_output_shapes"], [
+            {"demonstration": 0, "input": [1, 1], "output": [1, 2]}
+        ])
+
     def test_invalid_beam(self):
         with self.assertRaises(ValueError): search_sequences([{"input":[[1]],"output":[[1]]}],beam_width=0)
     def test_search_bounded(self):
