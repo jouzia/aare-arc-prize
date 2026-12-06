@@ -57,3 +57,25 @@ candidate or held-out prediction with dimensions different from the target
 is recorded as a failed hypothesis (zero cell accuracy for that demonstration)
 and does not abort the remaining candidates, folds, or dataset evaluation. Test record contents are
 not accessed by this evaluator.
+
+
+## Search diagnostics
+
+Each fold now records the configured `beam_width` and search diagnostics:
+single-step candidate count, first-stage retained count, two-step composition
+count, exact-fitting compositions before final truncation, and exact-fitting
+candidates returned to nested validation. The top-level report also records
+`beam_width`, so runs can be compared without relying on notebook cell labels.
+
+Use a small task limit and a moderate beam width while diagnosing search:
+
+```python
+!python -u -m src.dataset_evaluation_cli \
+    "/kaggle/input/competitions/arc-prize-2026-arc-agi-2/arc-agi_training_challenges.json" \
+    --limit-tasks 2 \
+    --beam-width 4 \
+    --output "/kaggle/working/aare-search-diagnostics-beam4.json"
+```
+
+The diagnostic counts describe the current bounded two-step rule family only.
+They do not establish that no valid ARC rule exists outside that family.
