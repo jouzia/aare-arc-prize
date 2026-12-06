@@ -36,9 +36,13 @@ class NestedGeneralizationTests(unittest.TestCase):
             "all_exact": True,
             "mean_accuracy": 1.0,
         }
+        dimension_mismatch_demos = [
+            {"input": [[1]], "output": [[1, 1], [1, 1]]},
+            {"input": [[2]], "output": [[2, 2], [2, 2]]},
+        ]
         with patch("src.nested_generalization.search_sequences_with_diagnostics", return_value=([candidate], {"beam_width": 1, "single_step_candidate_count": 1, "first_stage_retained_count": 1, "two_step_composition_count": 1, "two_step_exact_fit_count_before_final_truncation": 1, "returned_candidate_count": 1, "returned_exact_fit_count": 1, "best_exact_demonstrations": 1, "best_mean_accuracy": 1.0})), \
              patch("src.nested_generalization.apply_sequence", return_value=[[1]]):
-            report = discover_and_validate(self.demos, beam_width=1)
+            report = discover_and_validate(dimension_mismatch_demos, beam_width=1)
         self.assertEqual(report["fold_count"], 2)
         for fold in report["folds"]:
             self.assertFalse(fold["held_out_exact"])
