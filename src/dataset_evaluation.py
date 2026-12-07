@@ -46,11 +46,14 @@ def _load_training_tasks(source):
 
 
 def evaluate_training_directory(task_directory, limit_tasks=None, beam_width=1,
-                                background=0, connectivity=4):
+                                background=0, connectivity=4, progress_callback=None):
     """Evaluate training demonstrations from a directory or ARC JSON file.
 
     Only train pairs are validated and passed to nested discovery. Test inputs
     and outputs are not accessed by the evaluator.
+
+    If supplied, progress_callback receives (completed_tasks, task_id, fold_count)
+    after each task has been fully evaluated or skipped.
     """
     root = Path(task_directory)
     if not root.exists() or not (root.is_dir() or root.is_file()):
@@ -62,6 +65,7 @@ def evaluate_training_directory(task_directory, limit_tasks=None, beam_width=1,
     task_reports = []
     skipped = []
     files_considered = 0
+    completed_tasks = 0
     for task_id, train in _load_training_tasks(root):
         if limit_tasks is not None and files_considered >= limit_tasks:
             break
@@ -72,6 +76,9 @@ def evaluate_training_directory(task_directory, limit_tasks=None, beam_width=1,
             skipped.append({
                 "task_id": task_id,
                 "reason": "fewer_than_two_training_demonstrations"})
+            completed_tasks += 1
+            if progress_callback is not None:
+                progress_callback(completed_tasks, task_id, 0)
             continue
         report = discover_and_validate(
             train, beam_width=beam_width, background=background, connectivity=connectivity)
@@ -80,6 +87,9 @@ def evaluate_training_directory(task_directory, limit_tasks=None, beam_width=1,
             "training_demonstration_count": len(train),
             "validation": report,
         })
+        completed_tasks += 1
+        if progress_callback is not None:
+            progress_callback(completed_tasks, task_id, report["fold_count"])
 
     if files_considered == 0:
         raise ValueError("No task records found")
