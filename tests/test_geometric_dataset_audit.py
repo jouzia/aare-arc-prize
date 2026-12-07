@@ -59,6 +59,14 @@ class GeometricDatasetAuditTests(unittest.TestCase):
                 [item["hypothesis"] for item in diagnostics],
             )
             self.assertTrue(all(item["held_out_exact"] for item in diagnostics))
+            self.assertEqual(
+                len({item["held_out_prediction_sha256"] for item in diagnostics}),
+                1,
+            )
+            self.assertTrue(all(
+                len(item["held_out_prediction_sha256"]) == 64
+                for item in diagnostics
+            ))
 
     def test_reports_progress_after_each_task(self):
         with tempfile.TemporaryDirectory() as root:
