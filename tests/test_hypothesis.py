@@ -45,6 +45,14 @@ class HypothesisTests(unittest.TestCase):
         audit = audit_hypothesis(Hypothesis(("rotate_clockwise",)), [{"input": source, "output": target}])
         self.assertTrue(audit["all_exact"])
 
+    def test_dimension_mismatch_is_scored_without_aborting_search(self):
+        source = [[1, 2, 3]]
+        target = [[1, 2, 3, 4]]
+        audit = audit_hypothesis(Hypothesis(("rotate_clockwise",)), [{"input": source, "output": target}])
+        self.assertFalse(audit["all_exact"])
+        self.assertEqual(audit["results"][0]["accuracy"], 0.0)
+        self.assertTrue(audit["results"][0]["dimension_mismatch"])
+
 
 if __name__ == "__main__":
     unittest.main()

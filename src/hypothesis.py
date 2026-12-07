@@ -63,13 +63,27 @@ def audit_hypothesis(hypothesis: Hypothesis, demonstrations: list[dict]) -> dict
         if not isinstance(pair, dict) or "input" not in pair or "output" not in pair:
             raise ValueError("Each demonstration must contain input and output grids")
         prediction = hypothesis.apply(pair["input"])
-        metrics = evaluate(prediction, pair["output"])
+        target = validate_grid(pair["output"])
+        dimension_mismatch = (
+            len(prediction) != len(target) or len(prediction[0]) != len(target[0]))
+        if dimension_mismatch:
+            exact = False
+            mismatch_count = len(target) * len(target[0])
+            total_cells = mismatch_count
+            accuracy = 0.0
+        else:
+            metrics = evaluate(prediction, target)
+            exact = metrics.exact
+            mismatch_count = metrics.mismatch_count
+            total_cells = metrics.total_cells
+            accuracy = metrics.accuracy
         results.append({
             "demonstration": index,
-            "exact": metrics.exact,
-            "mismatch_count": metrics.mismatch_count,
-            "total_cells": metrics.total_cells,
-            "accuracy": metrics.accuracy,
+            "exact": exact,
+            "mismatch_count": mismatch_count,
+            "total_cells": total_cells,
+            "accuracy": accuracy,
+            "dimension_mismatch": dimension_mismatch,
             "prediction": prediction,
         })
     exact_count = sum(item["exact"] for item in results)

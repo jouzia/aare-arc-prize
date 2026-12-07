@@ -91,10 +91,19 @@ demonstration input/output shapes. This helps distinguish a missing rule
 family for dimension-changing tasks from ordinary candidate-ranking failures.
 
 
-## Dimension-changing grid expansion hypotheses
+## Additional nested discovery families
 
-Nested discovery now compares the existing bounded conditional object-action
-sequences with a separate grid-expansion family. The expansion family includes:
+Nested discovery compares three bounded candidate families: conditional
+object-action sequences, geometric transformations, and grid expansion.
+
+The geometric family reuses the parameter-free operators in
+`src/hypothesis.py`: identity, horizontal/vertical reflections, rotations, and
+compositions up to depth two. It is audited independently on each fold's
+training demonstrations and is accepted only on an exact fit across all of
+them. Dimension-mismatched predictions are recorded as failed hypotheses
+rather than aborting the search.
+
+The expansion family includes:
 
 - rectangular repetition of the input grid;
 - checkerboard tiling and row-/column-striped tiling with alternating
@@ -108,12 +117,79 @@ training demonstrations in each fold. A rule is applied to the held-out input
 only when it exactly fits every training-fold demonstration.
 
 Fold reports include `selected_rule` to identify the selected hypothesis
-family and its parameters. The legacy `selected_sequence` field remains
-populated for object-action sequences and is null for grid-expansion rules.
-Search diagnostics include both the original sequence-search diagnostics and
-the grid-expansion candidate counts, plus the selected candidate's exact-fit,
-accuracy, and dimension-mismatch metrics.
+family and its parameters. The legacy `selected_sequence` field remains populated for object-action
+sequences and is null for grid-expansion and geometric-transform rules.
+Search diagnostics include the original sequence-search diagnostics,
+grid-expansion candidate counts, and geometric-transform candidate counts,
+plus the selected candidate's exact-fit, accuracy, and dimension-mismatch
+metrics.
 
 These operators are a bounded hypothesis family, not a complete ARC solver.
-Exact fit on training demonstrations is necessary for acceptance but does not
-guarantee generalization.
+The geometric family is likewise deliberately limited to short compositions
+of the listed global transforms. Exact fit on training demonstrations is
+necessary for acceptance but does not guarantee generalization.
+
+
+## Geometric-only full-training audit
+
+Before running the complete three-family evaluator, use the lightweight
+geometric-only audit to measure whether the bounded transform family is
+applicable anywhere in the training set. It performs nested leave-one-demo-out
+discovery for identity, reflections, rotations, and compositions up to depth
+two. Each fold uses only its remaining training demonstrations; an accepted
+transform is applied to the withheld demonstration and scored separately.
+
+This audit deliberately does not run the more expensive object-action
+composition search or grid-expansion search. It is a diagnostic for geometric
+coverage, not a replacement for the full evaluator and not a competition
+test-set score.
+
+Kaggle command (all task records in the official training-challenges file):
+
+```python
+!python -u -m src.geometric_dataset_audit_cli \
+    "/kaggle/input/competitions/arc-prize-2026-arc-agi-2/arc-agi_training_challenges.json" \
+    --output "/kaggle/working/aare-geometric-training-audit.json"
+```
+
+The JSON report gives per-task and per-fold geometric candidate acceptance,
+selected transform, withheld-demo exact match, and explicit evidence-scope
+flags. Do not use task-level shortlist selection as an unbiased estimate of
+general ARC performance; report the fold-wise protocol and all evaluated
+training tasks.
+
+Each accepted fold also records every discovery-exact candidate and its
+report-only score on the withheld demonstration. A SHA-256 fingerprint of each
+candidate's predicted grid is included as `held_out_prediction_sha256`, allowing
+direct comparison of prediction identity without duplicating full grids in the
+report. Matching fingerprints indicate identical canonical JSON grid
+representations; differing fingerprints indicate different predictions.
+The selected candidate remains the first candidate under the pre-existing
+discovery-only ranking; withheld-demo outcomes and fingerprints never affect
+candidate selection. Compare `geometric_exact_fit_count` with
+`held_out_exact_fit_candidate_count` to identify folds where exact-fit
+alternatives disagree on exactness. These alternative scores and fingerprints
+are diagnostics, not a selection or tuning signal.
+
+### Recorded geometric audit result
+
+A full ARC-AGI-2 training-challenges run evaluated 1,000 tasks and 3,232
+nested folds. The geometric family was accepted in 24 folds (0.743% coverage);
+23 of those 24 accepted predictions were exact on their withheld training
+demonstrations (95.8% conditional exactness). This is a high-precision,
+low-coverage result for this bounded hypothesis family, not an estimate of
+overall ARC solver accuracy.
+
+A subsequent fingerprint audit of those 24 accepted folds found exactly one
+distinct candidate-prediction fingerprint in every fold: all discovery-exact
+alternatives produced identical canonical JSON prediction grids on the
+withheld demonstration (24/24 folds). Thus the observed multiple hypotheses
+are representationally different descriptions of the same prediction on these
+audited examples. This does not establish equivalence on unseen tasks or inputs.
+
+The run reported `evidence_status="hypothesis_validation"`,
+`validation_protocol="geometric_only_nested_discovery_leave_one_out"`,
+`data_scope="training_demonstrations_only"`,
+`test_inputs_accessed=false`, and `test_targets_accessed=false`.
+The result should be reproduced from the recorded CLI and source revision
+before being treated as a release-grade benchmark.

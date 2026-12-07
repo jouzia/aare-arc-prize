@@ -2,11 +2,12 @@
 
 Discovery is rerun using only each fold's training demonstrations. A candidate
 is applied to the held-out input only when it exactly fits every training-fold
-demonstration. Both object-action sequences and grid-expansion hypotheses are
-considered; test records are never accessed.
+demonstration. Object-action sequences, geometric transformations, and
+grid-expansion hypotheses are considered; test records are never accessed.
 """
 from .sequence_rules import search_sequences_with_diagnostics, apply_sequence
 from .grid_expansion_rules import search_expansion_rules, apply_expansion_rule
+from .hypothesis import search_hypotheses, Hypothesis
 from .evaluator import evaluate, validate_grid
 
 
@@ -34,6 +35,15 @@ def discover_and_validate(demonstrations, beam_width=1, background=0, connectivi
             training, beam_width=beam_width,
             background=background, connectivity=connectivity)
         expansion_candidates, expansion_diagnostics = search_expansion_rules(training)
+        geometric_candidates = search_hypotheses(training, max_depth=2)
+        geometric_diagnostics = {
+            "candidate_count": len(geometric_candidates),
+            "exact_fit_count": sum(item["all_exact"] for item in geometric_candidates),
+            "best_exact_demonstrations": (
+                geometric_candidates[0]["exact_demonstrations"] if geometric_candidates else 0),
+            "best_mean_accuracy": (
+                geometric_candidates[0]["mean_cell_accuracy"] if geometric_candidates else 0.0),
+        }
 
         candidates = []
         for candidate in sequence_candidates:
@@ -43,6 +53,11 @@ def discover_and_validate(demonstrations, beam_width=1, background=0, connectivi
             candidates.append(item)
         for candidate in expansion_candidates:
             candidates.append(dict(candidate))
+        for candidate in geometric_candidates:
+            item = dict(candidate)
+            item["rule_type"] = "geometric_transform"
+            item["mean_accuracy"] = item["mean_cell_accuracy"]
+            candidates.append(item)
 
         if not candidates:
             raise RuntimeError("Discovery returned no candidate hypotheses")
@@ -60,6 +75,15 @@ def discover_and_validate(demonstrations, beam_width=1, background=0, connectivi
                 chosen_sequence = None
                 prediction = validate_grid(apply_expansion_rule(
                     held_out["input"], training_audit["rule"]))
+            elif training_audit["rule_type"] == "geometric_transform":
+                operations = list(training_audit["operations"])
+                selected_rule = {
+                    "type": "geometric_transform",
+                    "operations": operations,
+                }
+                chosen_sequence = None
+                prediction = validate_grid(Hypothesis(tuple(operations)).apply(
+                    held_out["input"]))
             else:
                 chosen_sequence = training_audit["sequence"]
                 selected_rule = {
@@ -95,6 +119,7 @@ def discover_and_validate(demonstrations, beam_width=1, background=0, connectivi
         combined_diagnostics["sequence_search"] = dict(sequence_diagnostics)
         combined_diagnostics["grid_expansion_search"] = expansion_diagnostics
         combined_diagnostics["grid_expansion_candidate_count"] = len(expansion_candidates)
+        combined_diagnostics["geometric_transform_search"] = geometric_diagnostics
         combined_diagnostics["selected_candidate_type"] = (
             training_audit["rule_type"] if candidate_accepted else None)
         combined_diagnostics["selected_candidate_exact_demonstrations"] = (
@@ -137,5 +162,5 @@ def discover_and_validate(demonstrations, beam_width=1, background=0, connectivi
         "evidence_status": "hypothesis_validation",
         "validation_protocol": "nested_discovery_leave_one_out",
         "split": "demonstration_folds",
-        "search_scope": "bounded_object_sequence_and_grid_expansion_families",
+        "search_scope": "bounded_object_sequence_grid_expansion_and_geometric_transform_families",
     }
