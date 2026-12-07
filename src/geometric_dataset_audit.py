@@ -5,6 +5,8 @@ are discovered only from the remaining training demonstrations, and a
 hypothesis is applied to the withheld input only when it exactly fits every
 discovery demonstration. ARC test records are never accessed.
 """
+import hashlib
+import json
 from pathlib import Path
 
 from .dataset_evaluation import _load_training_tasks
@@ -60,12 +62,17 @@ def audit_geometric_training_dataset(dataset_source, progress_callback=None):
                     len(candidate_prediction) != len(target)
                     or len(candidate_prediction[0]) != len(target[0])
                 )
+                prediction_payload = json.dumps(
+                    candidate_prediction, separators=(",", ":"), ensure_ascii=True
+                ).encode("utf-8")
+                prediction_sha256 = hashlib.sha256(prediction_payload).hexdigest()
                 if candidate_dimension_mismatch:
                     return {
                         "held_out_exact": False,
                         "held_out_accuracy": 0.0,
                         "held_out_mismatch_count": len(target) * len(target[0]),
                         "held_out_dimension_mismatch": True,
+                        "held_out_prediction_sha256": prediction_sha256,
                     }
                 metrics = evaluate(candidate_prediction, target)
                 return {
@@ -73,6 +80,7 @@ def audit_geometric_training_dataset(dataset_source, progress_callback=None):
                     "held_out_accuracy": metrics.accuracy,
                     "held_out_mismatch_count": metrics.mismatch_count,
                     "held_out_dimension_mismatch": False,
+                    "held_out_prediction_sha256": prediction_sha256,
                 }
 
             # Score every discovery-exact candidate for ambiguity diagnostics.
