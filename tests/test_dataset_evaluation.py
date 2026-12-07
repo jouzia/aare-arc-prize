@@ -49,6 +49,16 @@ class DatasetEvaluationTests(unittest.TestCase):
             self.assertIn("candidate_abstained_fold_count", report)
             self.assertIn("candidate_acceptance_rate", report)
 
+    def test_progress_callback_reports_evaluated_and_skipped_tasks(self):
+        with tempfile.TemporaryDirectory() as root:
+            self._task(root, "a", [{"input": [[1]], "output": [[1]]}])
+            self._task(root, "b", self._identity_train())
+            events = []
+            report = evaluate_training_directory(
+                root, progress_callback=lambda *event: events.append(event))
+            self.assertEqual(events, [(1, "a", 0), (2, "b", 2)])
+            self.assertEqual(report["files_considered"], 2)
+
     def test_official_arc_dictionary_file(self):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "arc-agi_training_challenges.json"
