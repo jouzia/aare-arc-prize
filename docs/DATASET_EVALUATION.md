@@ -170,3 +170,26 @@ candidate selection. Compare `geometric_exact_fit_count` with
 `held_out_exact_fit_candidate_count` to identify folds where exact-fit
 alternatives disagree on exactness. These alternative scores and fingerprints
 are diagnostics, not a selection or tuning signal.
+
+### Recorded geometric audit result
+
+A full ARC-AGI-2 training-challenges run evaluated 1,000 tasks and 3,232
+nested folds. The geometric family was accepted in 24 folds (0.743% coverage);
+23 of those 24 accepted predictions were exact on their withheld training
+demonstrations (95.8% conditional exactness). This is a high-precision,
+low-coverage result for this bounded hypothesis family, not an estimate of
+overall ARC solver accuracy.
+
+A subsequent fingerprint audit of those 24 accepted folds found exactly one
+distinct candidate-prediction fingerprint in every fold: all discovery-exact
+alternatives produced identical canonical JSON prediction grids on the
+withheld demonstration (24/24 folds). Thus the observed multiple hypotheses
+are representationally different descriptions of the same prediction on these
+audited examples. This does not establish equivalence on unseen tasks or inputs.
+
+The run reported `evidence_status="hypothesis_validation"`,
+`validation_protocol="geometric_only_nested_discovery_leave_one_out"`,
+`data_scope="training_demonstrations_only"`,
+`test_inputs_accessed=false`, and `test_targets_accessed=false`.
+The result should be reproduced from the recorded CLI and source revision
+before being treated as a release-grade benchmark.
