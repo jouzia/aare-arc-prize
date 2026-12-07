@@ -159,11 +159,14 @@ general ARC performance; report the fold-wise protocol and all evaluated
 training tasks.
 
 Each accepted fold also records every discovery-exact candidate and its
-report-only score on the withheld demonstration. This exposes ambiguity when
-multiple transforms fit the discovery demonstrations. The selected candidate
-remains the first candidate under the pre-existing discovery-only ranking;
-withheld-demo outcomes never affect candidate selection. Compare
-`geometric_exact_fit_count` with
+report-only score on the withheld demonstration. A SHA-256 fingerprint of each
+candidate's predicted grid is included as `held_out_prediction_sha256`, allowing
+direct comparison of prediction identity without duplicating full grids in the
+report. Matching fingerprints indicate identical canonical JSON grid
+representations; differing fingerprints indicate different predictions.
+The selected candidate remains the first candidate under the pre-existing
+discovery-only ranking; withheld-demo outcomes and fingerprints never affect
+candidate selection. Compare `geometric_exact_fit_count` with
 `held_out_exact_fit_candidate_count` to identify folds where exact-fit
-alternatives disagree on the withheld example. These alternative scores are
-diagnostics, not a selection or tuning signal.
+alternatives disagree on exactness. These alternative scores and fingerprints
+are diagnostics, not a selection or tuning signal.
