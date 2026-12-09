@@ -68,7 +68,8 @@ def audit_sequence(sequence, demonstrations, background=0, connectivity=4):
 
 
 def search_sequences_with_diagnostics(
-        demonstrations, beam_width=12, max_steps=2, background=0, connectivity=4):
+        demonstrations, beam_width=12, max_steps=2, background=0, connectivity=4,
+        return_all_exact=False):
     """Return ranked candidates and counts exposing both beam-pruning stages."""
     if not demonstrations:
         raise ValueError("At least one demonstration is required")
@@ -99,9 +100,13 @@ def search_sequences_with_diagnostics(
         -item["exact_demonstrations"], -item["mean_accuracy"],
         repr(item["sequence"])))
 
-    returned = composed[:beam_width]
+    returned = (
+        [item for item in composed if item["all_exact"]]
+        if return_all_exact else composed[:beam_width]
+    )
     diagnostics = {
         "beam_width": beam_width,
+        "return_all_exact": bool(return_all_exact),
         "single_step_candidate_count": len(candidates),
         "first_stage_retained_count": len(beam),
         "two_step_composition_count": len(composed),
