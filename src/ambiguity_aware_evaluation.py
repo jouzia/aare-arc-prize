@@ -93,11 +93,12 @@ def discover_and_validate_consensus(
 
         # The held-out input is used only to compare candidate predictions.
         # The held-out output is intentionally not read until after the decision.
+        held_out_input = validate_grid(held_out["input"])
         prediction_records = []
         application_errors = []
         for candidate_index, candidate in enumerate(candidates):
             try:
-                prediction = validate_grid(candidate["apply"](held_out["input"]))
+                prediction = validate_grid(candidate["apply"](held_out_input))
                 canonical_grid = json.dumps(
                     prediction, separators=(",", ":"), ensure_ascii=True)
                 prediction_records.append({
@@ -114,9 +115,6 @@ def discover_and_validate_consensus(
                     "error_type": type(error).__name__,
                 })
 
-        fingerprints = sorted({
-            item["fingerprint"] for item in prediction_records
-        })
         unique_predictions = {
             item["canonical_grid"] for item in prediction_records
         }
@@ -230,7 +228,8 @@ def discover_and_validate_consensus(
             "bounded_object_sequence_grid_expansion_and_geometric_transform_families"
         ),
         "candidate_pool_limitation": (
-            "Object-sequence candidates are limited to the returned beam; "
+            "Object-sequence candidates include every exact fit within the "
+            "bounded two-step composition pool after first-stage beam pruning; "
             "this is not an exhaustive search of the full rule space."
         ),
     }
