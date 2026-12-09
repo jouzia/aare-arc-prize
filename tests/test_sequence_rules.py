@@ -51,6 +51,22 @@ class SequenceRulesTests(unittest.TestCase):
             diagnostics["two_step_exact_fit_count_before_final_truncation"],
             diagnostics["returned_exact_fit_count"])
 
+
+    def test_return_all_exact_sequences_returns_pretruncation_exact_fits(self):
+        demos = [{"input": [[1]], "output": [[1]]}]
+        candidates, diagnostics = search_sequences_with_diagnostics(
+            demos, beam_width=1, return_all_exact=True)
+        self.assertEqual(
+            len(candidates),
+            diagnostics["two_step_exact_fit_count_before_final_truncation"],
+        )
+        self.assertEqual(
+            diagnostics["returned_exact_fit_count"],
+            diagnostics["two_step_exact_fit_count_before_final_truncation"],
+        )
+        self.assertTrue(all(item["all_exact"] for item in candidates))
+        self.assertTrue(diagnostics["return_all_exact"])
+
     def test_evidence_label(self):
         seq=[{"condition":"single_object","selector":"largest","action":"retain"}]
         self.assertEqual(audit_sequence(seq,[{"input":[[1]],"output":[[1]]}])["split"],"training_demonstrations")
