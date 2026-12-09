@@ -22,11 +22,13 @@ test targets are not accessed.
 ## Candidate search scope
 
 The evaluator considers the existing object-sequence, grid-expansion, and
-geometric-transform families. Object-sequence candidates are limited to the
-returned bounded beam, configured by `--beam-width`; this is not an exhaustive
-search of the full rule space. The report records family-level exact-fit counts,
-candidate descriptions, per-candidate prediction fingerprints, consensus
-counts, abstention reasons, and the beam width.
+geometric-transform families. For object sequences, `--beam-width` controls
+the first-stage beam retained before two-step composition. The evaluator then
+compares every exact-fit candidate from that bounded composition pool before
+the final candidate-list truncation. This still is not exhaustive: candidates
+whose first step was pruned are never composed. The report records family-level
+exact-fit counts, candidate descriptions, per-candidate prediction
+fingerprints, consensus counts, abstention reasons, and the beam width.
 
 A single exact-fit candidate necessarily has a one-candidate consensus. This
 should be interpreted cautiously: consensus measures agreement within the
