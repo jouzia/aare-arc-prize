@@ -16,6 +16,7 @@ from .evaluator import evaluate, validate_grid
 from .grid_expansion_rules import apply_expansion_rule, search_expansion_rules
 from .hypothesis import Hypothesis, search_hypotheses
 from .sequence_rules import apply_sequence, search_sequences_with_diagnostics
+from .task_io import validate_pair
 
 
 def _fingerprint(grid):
@@ -98,13 +99,16 @@ def discover_and_validate_consensus(
         for candidate_index, candidate in enumerate(candidates):
             try:
                 prediction = validate_grid(candidate["apply"](held_out["input"]))
+                canonical_grid = json.dumps(
+                    prediction, separators=(",", ":"), ensure_ascii=True)
                 prediction_records.append({
                     "candidate_index": candidate_index,
                     "family": candidate["family"],
+                    "canonical_grid": canonical_grid,
                     "fingerprint": _fingerprint(prediction),
                     "prediction": prediction,
                 })
-            except (ValueError, KeyError, TypeError, IndexError) as error:
+            except Exception as error:
                 application_errors.append({
                     "candidate_index": candidate_index,
                     "family": candidate["family"],
@@ -114,10 +118,13 @@ def discover_and_validate_consensus(
         fingerprints = sorted({
             item["fingerprint"] for item in prediction_records
         })
+        unique_predictions = {
+            item["canonical_grid"] for item in prediction_records
+        }
         prediction_consensus = (
             len(candidates) > 0
             and not application_errors
-            and len(fingerprints) == 1
+            and len(unique_predictions) == 1
         )
 
         if prediction_consensus:
@@ -171,7 +178,7 @@ def discover_and_validate_consensus(
                     "object_sequence", "grid_expansion", "geometric_transform"
                 )
             },
-            "unique_held_out_prediction_count": len(fingerprints),
+            "unique_held_out_prediction_count": len(unique_predictions),
             "candidate_prediction_fingerprints": [
                 {
                     "candidate_index": item["candidate_index"],
@@ -250,6 +257,8 @@ def evaluate_training_directory_consensus(
         if limit_tasks is not None and files_considered >= limit_tasks:
             break
         files_considered += 1
+        for pair in train:
+            validate_pair(pair, require_output=True)
         if len(train) < 2:
             skipped.append({
                 "task_id": task_id,
