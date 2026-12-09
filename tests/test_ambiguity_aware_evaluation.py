@@ -29,14 +29,6 @@ class AmbiguityAwareEvaluationTests(unittest.TestCase):
             },
         ]
 
-    def _patch_discovery(self, candidates):
-        return (
-            patch(
-                "src.ambiguity_aware_evaluation._discover_exact_candidates",
-                return_value=(candidates, {"mocked": True}),
-            ),
-        )
-
     def test_emits_prediction_when_all_exact_candidates_agree(self):
         with patch(
             "src.ambiguity_aware_evaluation._discover_exact_candidates",
@@ -144,6 +136,39 @@ class AmbiguityAwareEvaluationTests(unittest.TestCase):
             report["validation_protocol"],
             "ambiguity_aware_nested_discovery_leave_one_out",
         )
+
+
+    def test_held_out_output_is_read_after_candidate_prediction(self):
+        events = []
+
+        class OrderedPair(dict):
+            def __getitem__(self, key):
+                if key == "output":
+                    self.assert_prediction_preceded_target()
+                return super().__getitem__(key)
+
+            @staticmethod
+            def assert_prediction_preceded_target():
+                if not events or events[-1] != "candidate_prediction":
+                    raise AssertionError("held-out output accessed before prediction decision")
+
+        demos = [
+            OrderedPair({"input": [[1]], "output": [[9]]}),
+            OrderedPair({"input": [[2]], "output": [[9]]}),
+        ]
+        candidates = [{
+            "family": "object_sequence",
+            "description": {"sequence": [{"action": "candidate"}]},
+            "apply": lambda grid: (events.append("candidate_prediction") or [[9]]),
+        }]
+        with patch(
+            "src.ambiguity_aware_evaluation._discover_exact_candidates",
+            return_value=(candidates, {"mocked": True}),
+        ):
+            report = discover_and_validate_consensus(demos)
+
+        self.assertEqual(report["candidate_accepted_fold_count"], 2)
+        self.assertEqual(events.count("candidate_prediction"), 2)
 
     def test_dataset_evaluator_ignores_test_member(self):
         with tempfile.TemporaryDirectory() as root:
