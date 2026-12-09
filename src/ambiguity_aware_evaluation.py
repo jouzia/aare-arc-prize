@@ -16,7 +16,6 @@ from .evaluator import evaluate, validate_grid
 from .grid_expansion_rules import apply_expansion_rule, search_expansion_rules
 from .hypothesis import Hypothesis, search_hypotheses
 from .sequence_rules import apply_sequence, search_sequences_with_diagnostics
-from .task_io import validate_pair
 
 
 def _fingerprint(grid):
@@ -27,7 +26,7 @@ def _fingerprint(grid):
 def _discover_exact_candidates(demonstrations, beam_width, background, connectivity):
     sequence_candidates, sequence_diagnostics = search_sequences_with_diagnostics(
         demonstrations, beam_width=beam_width,
-        background=background, connectivity=connectivity)
+        background=background, connectivity=connectivity, return_all_exact=True)
     expansion_candidates, expansion_diagnostics = search_expansion_rules(demonstrations)
     geometric_candidates = search_hypotheses(demonstrations, max_depth=2)
 
@@ -258,7 +257,9 @@ def evaluate_training_directory_consensus(
             break
         files_considered += 1
         for pair in train:
-            validate_pair(pair, require_output=True)
+            if not isinstance(pair, dict) or "input" not in pair or "output" not in pair:
+                raise ValueError("Each training pair must contain input and output")
+            validate_grid(pair["input"])
         if len(train) < 2:
             skipped.append({
                 "task_id": task_id,
