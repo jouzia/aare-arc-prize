@@ -22,20 +22,22 @@ def apply_sequence(grid, sequence, background=0, connectivity=4):
     return result
 
 
+
 def audit_sequence(sequence, demonstrations, background=0, connectivity=4):
-        if len(predictions) != len(demonstrations):
-        raise ValueError(
-            "Predictions and demonstrations must have equal lengths"
-        )
     if not sequence or not demonstrations:
         raise ValueError("Sequence and demonstrations must be nonempty")
+
     results = []
     for i, pair in enumerate(demonstrations):
         prediction = validate_grid(apply_sequence(
             pair["input"], sequence, background, connectivity))
         target = validate_grid(pair["output"])
+
         dimension_mismatch = (
-            len(prediction) != len(target) or len(prediction[0]) != len(target[0]))
+            len(prediction) != len(target)
+            or len(prediction[0]) != len(target[0])
+        )
+
         if dimension_mismatch:
             exact = False
             accuracy = 0.0
@@ -45,19 +47,26 @@ def audit_sequence(sequence, demonstrations, background=0, connectivity=4):
             exact = metrics.exact
             accuracy = metrics.accuracy
             mismatch_count = metrics.mismatch_count
+
         results.append({
-            "demonstration": i, "exact": exact, "accuracy": accuracy,
+            "demonstration": i,
+            "exact": exact,
+            "accuracy": accuracy,
             "mismatch_count": mismatch_count,
             "dimension_mismatch": dimension_mismatch,
             "prediction": prediction,
         })
+
     return {
         "sequence": [dict(step) for step in sequence],
         "exact_demonstrations": sum(result["exact"] for result in results),
         "all_exact": all(result["exact"] for result in results),
-        "mean_accuracy": sum(result["accuracy"] for result in results) / len(results),
+        "mean_accuracy": (
+            sum(result["accuracy"] for result in results) / len(results)
+        ),
         "dimension_mismatch_demonstrations": sum(
-            result["dimension_mismatch"] for result in results),
+            result["dimension_mismatch"] for result in results
+        ),
         "input_output_shapes": [
             {
                 "demonstration": index,
@@ -66,9 +75,11 @@ def audit_sequence(sequence, demonstrations, background=0, connectivity=4):
             }
             for index, pair in enumerate(demonstrations)
         ],
-        "results": results, "evidence_status": "hypothesis",
+        "results": results,
+        "evidence_status": "hypothesis",
         "split": "training_demonstrations",
     }
+
 
 
 def search_sequences_with_diagnostics(
