@@ -23,6 +23,10 @@ def apply_sequence(grid, sequence, background=0, connectivity=4):
 
 
 def audit_sequence(sequence, demonstrations, background=0, connectivity=4):
+        if len(predictions) != len(demonstrations):
+        raise ValueError(
+            "Predictions and demonstrations must have equal lengths"
+        )
     if not sequence or not demonstrations:
         raise ValueError("Sequence and demonstrations must be nonempty")
     results = []
