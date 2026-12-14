@@ -79,11 +79,11 @@ The latest user-provided verification output for the working tree reported:
 | `python -m py_compile src/sequence_rules.py` | Passed |
 | Reload of `src.sequence_rules` | Passed |
 
-These are recorded working-tree results, not a claim that the current GitHub branch has been independently rebuilt from a clean checkout. The evaluator reports a separate `prediction_scored` flag: abstained folds have null accuracy and mismatch count, and mean accuracy is computed only over scored predictions. Re-run the checks against the exact release-candidate commit before tagging Version 1.
+The release-candidate code commit `d23e791efa8b05246e40e92bcd06fcfe2b3ea3a4` was checked by GitHub Actions on Python 3.12. The clean CI run compiled `src` and `tests`, passed all 149 unit tests in 2.089 seconds, and passed `git diff --check HEAD^ HEAD`. The evaluator reports a separate `prediction_scored` flag: abstained folds have null accuracy and mismatch count, and mean accuracy is computed only over scored predictions.
 
 ## 7. Recorded 100-task evaluation (beam width 12)
 
-The corrected-reporting run recorded the following results:
+The previously recorded 100-task run (performed before the scoring-accounting correction in commit `d23e791`) recorded the following prediction results. The correction changes score aggregation for abstentions, not candidate generation or prediction acceptance. The full 100-task run must still be repeated on the release-candidate commit before a formal tag is created:
 
 | Metric | Result |
 |---|---:|
@@ -124,7 +124,7 @@ Before publishing a formal Version 1 release:
 
 - [ ] Record the exact release-candidate commit SHA.
 - [ ] Re-run all tests from a clean checkout and preserve complete output.
-- [ ] Re-run the 100-task evaluation using the exact recorded configuration.
+- [ ] Re-run the 100-task evaluation using the exact recorded configuration on commit `d23e791efa8b05246e40e92bcd06fcfe2b3ea3a4`.
 - [ ] Preserve the machine-readable evaluation outputs, logs, seeds, and environment/dependency versions.
 - [ ] Verify test-data access flags remain false.
 - [ ] Run `git diff --check` and inspect `git status`.
