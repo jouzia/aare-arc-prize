@@ -35,5 +35,9 @@ Do not commit ARC competition data, private data, credentials, or evaluation/sol
 ## Status
 The research includes an ARC task casebook and ongoing candidate-rule audits. No candidate should be described as validated beyond the scope of its recorded tests.
 
+## Version 1 baseline
+
+The current Version 1 working baseline, evaluation protocol, recorded results, limitations, and release checklist are documented in [docs/V1_BASELINE.md](docs/V1_BASELINE.md). This is a research snapshot, not a formal release tag. The recorded 100-task run has low prediction coverage; see the baseline report for the full denominator and interpretation.
+
 ## License
 Research code and documentation licensing is to be decided. ARC data and competition assets are not covered by any repository license unless explicitly authorized.

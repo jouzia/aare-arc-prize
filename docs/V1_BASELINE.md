@@ -79,7 +79,7 @@ The latest user-provided verification output for the working tree reported:
 | `python -m py_compile src/sequence_rules.py` | Passed |
 | Reload of `src.sequence_rules` | Passed |
 
-These are recorded working-tree results, not a claim that the current GitHub branch has been independently rebuilt from a clean checkout. Re-run the checks against the exact release-candidate commit before tagging Version 1.
+These are recorded working-tree results, not a claim that the current GitHub branch has been independently rebuilt from a clean checkout. The evaluator reports a separate `prediction_scored` flag: abstained folds have null accuracy and mismatch count, and mean accuracy is computed only over scored predictions. Re-run the checks against the exact release-candidate commit before tagging Version 1.
 
 ## 7. Recorded 100-task evaluation (beam width 12)
 
@@ -93,13 +93,15 @@ The corrected-reporting run recorded the following results:
 | Accepted consensus predictions | 7 |
 | Abstentions | 307 |
 | Exact held-out predictions | 7 |
+| Folds with a scored prediction | 7 |
+| Mean accuracy among scored predictions | 100% (7 scored folds) |
 | Accepted-prediction rate | 7 / 314 = 2.23% |
 | Conditional exactness | 7 / 7 = 100% |
 | Overall exact-prediction rate | 7 / 314 = 2.23% |
 | ARC test inputs accessed | false |
 | ARC test targets accessed | false |
 
-All 307 abstentions in this run were attributed to the absence of a returned candidate that exactly fit all discovery demonstrations. The seven accepted folds came from grid expansion: two `checkerboard_tile` predictions for task `00576224` and five `masked_self_tile` predictions for task `007bbfb7`.
+All 307 abstentions in this run were attributed to the absence of a returned candidate that exactly fit all discovery demonstrations. Abstained folds are not assigned an accuracy or mismatch count; they are excluded from mean accuracy, while remaining non-exact in the overall exact-prediction rate. The seven accepted folds came from grid expansion: two `checkerboard_tile` predictions for task `00576224` and five `masked_self_tile` predictions for task `007bbfb7`.
 
 ### Interpretation
 
@@ -127,6 +129,7 @@ Before publishing a formal Version 1 release:
 - [ ] Verify test-data access flags remain false.
 - [ ] Run `git diff --check` and inspect `git status`.
 - [ ] Review this report against the exact source and results at the release commit.
+- [ ] Confirm the CI workflow passes on the release-candidate commit.
 - [ ] Create a Version 1 tag only after the above checks are complete.
 
 ## 10. Publication note

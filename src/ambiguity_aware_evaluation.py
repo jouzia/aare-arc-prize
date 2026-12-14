@@ -143,6 +143,7 @@ def discover_and_validate_consensus(
         # Only now inspect the held-out output, strictly for evaluation.
         target = validate_grid(held_out["output"])
         dimension_mismatch = False
+        prediction_scored = accepted
         if accepted:
             dimension_mismatch = (
                 len(prediction) != len(target)
@@ -159,8 +160,8 @@ def discover_and_validate_consensus(
                 held_out_mismatch_count = metrics.mismatch_count
         else:
             held_out_exact = False
-            held_out_accuracy = 0.0
-            held_out_mismatch_count = len(target) * len(target[0])
+            held_out_accuracy = None
+            held_out_mismatch_count = None
 
         folds.append({
             "held_out_demonstration": held_out_index,
@@ -194,6 +195,7 @@ def discover_and_validate_consensus(
             ],
             "search_diagnostics": diagnostics,
             "prediction": prediction,
+            "prediction_scored": prediction_scored,
             "held_out_exact": held_out_exact,
             "held_out_accuracy": held_out_accuracy,
             "held_out_mismatch_count": held_out_mismatch_count,
@@ -208,8 +210,13 @@ def discover_and_validate_consensus(
         "beam_width": beam_width,
         "held_out_exact_count": exact_count,
         "held_out_exact_rate": exact_count / fold_count,
-        "held_out_mean_accuracy": sum(
-            item["held_out_accuracy"] for item in folds) / fold_count,
+        "held_out_mean_accuracy": (
+            sum(item["held_out_accuracy"] for item in folds if item["prediction_scored"])
+            / sum(item["prediction_scored"] for item in folds)
+            if any(item["prediction_scored"] for item in folds) else None
+        ),
+        "prediction_scored_fold_count": sum(
+            item["prediction_scored"] for item in folds),
         "candidate_accepted_fold_count": accepted_count,
         "candidate_abstained_fold_count": fold_count - accepted_count,
         "candidate_acceptance_rate": accepted_count / fold_count,
@@ -301,9 +308,12 @@ def evaluate_training_directory_consensus(
         "held_out_exact_count": exact_count,
         "held_out_exact_rate": exact_count / fold_count if fold_count else None,
         "held_out_mean_accuracy": (
-            sum(item["held_out_accuracy"] for item in folds) / fold_count
-            if fold_count else None
+            sum(item["held_out_accuracy"] for item in folds if item["prediction_scored"])
+            / sum(item["prediction_scored"] for item in folds)
+            if any(item["prediction_scored"] for item in folds) else None
         ),
+        "prediction_scored_fold_count": sum(
+            item["prediction_scored"] for item in folds),
         "candidate_accepted_fold_count": accepted_count,
         "candidate_abstained_fold_count": fold_count - accepted_count,
         "candidate_acceptance_rate": (
