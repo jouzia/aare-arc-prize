@@ -39,8 +39,11 @@ class AmbiguityAwareEvaluationTests(unittest.TestCase):
         self.assertEqual(report["candidate_accepted_fold_count"], 2)
         self.assertEqual(report["candidate_abstained_fold_count"], 0)
         self.assertEqual(report["held_out_exact_count"], 2)
+        self.assertEqual(report["prediction_scored_fold_count"], 2)
+        self.assertEqual(report["held_out_mean_accuracy"], 1.0)
         for fold in report["folds"]:
             self.assertTrue(fold["candidate_accepted"])
+            self.assertTrue(fold["prediction_scored"])
             self.assertEqual(fold["prediction"], [[9]])
             self.assertEqual(fold["unique_held_out_prediction_count"], 1)
             self.assertEqual(fold["exact_fit_candidate_count"], 2)
@@ -66,8 +69,13 @@ class AmbiguityAwareEvaluationTests(unittest.TestCase):
 
         self.assertEqual(report["candidate_accepted_fold_count"], 0)
         self.assertEqual(report["candidate_abstained_fold_count"], 2)
+        self.assertEqual(report["prediction_scored_fold_count"], 0)
+        self.assertIsNone(report["held_out_mean_accuracy"])
         for fold in report["folds"]:
             self.assertFalse(fold["candidate_accepted"])
+            self.assertFalse(fold["prediction_scored"])
+            self.assertIsNone(fold["held_out_accuracy"])
+            self.assertIsNone(fold["held_out_mismatch_count"])
             self.assertIsNone(fold["prediction"])
             self.assertEqual(fold["unique_held_out_prediction_count"], 2)
             self.assertEqual(
@@ -88,6 +96,9 @@ class AmbiguityAwareEvaluationTests(unittest.TestCase):
             == "no_returned_candidate_exactly_fits_all_discovery_demonstrations"
             for fold in report["folds"]
         ))
+        self.assertTrue(all(not fold["prediction_scored"] for fold in report["folds"]))
+        self.assertTrue(all(fold["held_out_accuracy"] is None for fold in report["folds"]))
+        self.assertIsNone(report["held_out_mean_accuracy"])
 
     def test_abstains_if_any_candidate_fails_on_held_out_input(self):
         candidates = [
@@ -186,6 +197,7 @@ class AmbiguityAwareEvaluationTests(unittest.TestCase):
                 )
         self.assertEqual(report["tasks_evaluated"], 1)
         self.assertEqual(report["fold_count"], 2)
+        self.assertEqual(report["prediction_scored_fold_count"], 2)
         self.assertFalse(report["test_inputs_accessed"])
         self.assertFalse(report["test_targets_accessed"])
 
